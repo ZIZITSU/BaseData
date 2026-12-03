@@ -74,10 +74,14 @@ async function Home() {
           ))}
         </ul>
       )}
+      {/* primaryButton is inline-flex, so centre a block wrapper and let the
+          button fill it (mx-auto on the button itself has no effect). */}
       <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 px-4">
-        <Link href="/complaints/new" className={`${primaryButton} mx-auto flex w-full max-w-2xl`}>
-          <span aria-hidden="true">+</span> New complaint
-        </Link>
+        <div className="mx-auto max-w-2xl">
+          <Link href="/complaints/new" className={`${primaryButton} w-full`}>
+            <span aria-hidden="true">+</span> New complaint
+          </Link>
+        </div>
       </div>
     </>
   );
