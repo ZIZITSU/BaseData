@@ -70,7 +70,9 @@ psycopg keeps that SQL visible.
   password, so the password rule (8–128 characters, a letter and a digit,
   not a common password) is checked in the API.
 - Sessions: a random 256-bit token in the `clearissue_session` cookie
-  (HttpOnly, Secure, SameSite=Lax, Path=/). The database stores only its
+  (HttpOnly, Secure, SameSite=Lax, Path=/). Local development over http
+  drops Secure (`COOKIE_SECURE=false` in `docker-compose.yml`), because
+  Safari refuses Secure cookies on `http://localhost`. The database stores only its
   SHA-256. Complainants: 24 hours, or 7 days with "keep me signed in";
   staff: at most 12 hours and 30 minutes idle.
 - Codes and links: sign-up codes, reset links (30 minutes) and invitation
@@ -99,7 +101,8 @@ done yet: every file is recorded as `NOT_SCANNED` (TH-03).
 .
 ├── CLAUDE.md                 instructions for Claude Code sessions
 ├── CONTRIBUTING.md           workflow, branches, PRs, definition of done
-├── Makefile                  every common command (`make help`)
+├── package.json              every common command (`npm run dev`, `npm test`, ...)
+├── Makefile                  the same commands as make targets (CI uses them)
 ├── docker-compose.yml        db, migrate, api, web
 ├── db/
 │   ├── Dockerfile            postgres:16 + pgTAP + pg_prove
@@ -198,3 +201,8 @@ the bottom with the date.
     fix (S3-01), Management assigns a new order. Reassigning from
     IN_PROGRESS goes back to ASSIGNED; S3-01's transition table must allow
     both moves.
+17. **2026-12-04 · `npm run dev` is the way to start.** A root
+    `package.json` wraps Docker Compose (`scripts/compose.mjs`), so the team
+    needs only Docker and Node, also on Windows without `make`. The stack
+    still runs in Docker (decision 4); the `Makefile` keeps the same targets
+    for CI and for those who prefer it.

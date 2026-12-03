@@ -43,21 +43,23 @@ and `docs/` are how context passes between sessions.
 
 ## Commands
 
-Everything runs in Docker; `make help` lists all targets.
+Everything runs in Docker; the root `package.json` wraps it so the team only
+needs Docker and Node. The `Makefile` has the same targets (CI uses them).
 
 ```bash
-make up          # start db (localhost:5433), migrations+seeds, api (:8000), web (:3000)
-make test        # pgTAP (make test-db) + pytest (make test-api)
-make lint        # ruff + eslint + tsc
-make format      # ruff format the API
-make migrate     # apply new migrations
-make reset-db    # wipe and rebuild the database from migrations + seeds
-make psql        # psql shell on the dev database
-make er-diagram  # regenerate docs/er-diagram.* after schema changes (needs graphviz)
+npm run dev       # start db (localhost:5433), migrations+seeds, api (:8000), web (:3000), foreground
+npm start         # the same in the background (npm stop, npm run logs)
+npm test          # pgTAP (npm run test:db) + pytest (npm run test:api)
+npm run lint      # ruff + eslint + tsc
+npm run format    # ruff format the API
+npm run migrate   # apply new migrations
+npm run reset-db  # wipe and rebuild the database from migrations + seeds
+npm run psql      # psql shell on the dev database
+make er-diagram   # regenerate docs/er-diagram.* after schema changes (needs graphviz)
 ```
 
-A change is ready when `make lint && make test` pass, and for schema changes
-also `make reset-db && make test-db`.
+A change is ready when `npm run lint && npm test` pass, and for schema
+changes also `npm run reset-db && npm run test:db`.
 
 ## Where things are
 
@@ -108,7 +110,7 @@ changes, verify against clear success criteria.
 
 ## End of every session
 
-1. Run `make lint && make test`.
+1. Run `npm run lint && npm test`.
 2. Update docs your change made stale (including this file if a convention
    changed).
 3. Add an entry at the top of `docs/progress.md`: date, backlog ID, who,

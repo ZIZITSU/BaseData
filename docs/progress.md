@@ -9,6 +9,35 @@ was decided, and what the next person should know.
 
 ---
 
+## 2026-12-04 · `npm run dev` for the whole stack (tooling)
+
+**Who**: Mahir Labib.
+
+**Delivered**
+
+- A root `package.json` with the everyday commands: `npm run dev`
+  (everything, logs in the terminal, Ctrl+C stops), `npm start` / `npm stop`
+  / `npm run logs`, `npm test` (`test:db`, `test:api`), `npm run lint`,
+  `format`, `migrate`, `seed`, `reset-db`, `psql`. They run Docker Compose
+  through `scripts/compose.mjs`, which sets your user ID like the Makefile
+  does. You need only Docker and Node; no `make`.
+- README, CLAUDE.md, CONTRIBUTING and `docs/` now show the npm commands
+  (architecture decision 17).
+- Fix: signing in on Safari left you on the sign-in page (the API said 200,
+  but Safari drops a Secure cookie on `http://localhost`). Development now
+  sets `COOKIE_SECURE=false` in `docker-compose.yml`; pytest still checks
+  the production cookie (Secure).
+
+**Verified**: `npm start`, `npm test` (527 pgTAP, 56 pytest) and
+`npm run lint` pass; the web app and API answer.
+
+**Not done / decisions**: the `Makefile` stays (CI uses it; `make
+er-diagram` has no npm script because it needs graphviz on the host).
+
+**Next**: unchanged, Sprint 3 (S3-01, then S3-02).
+
+---
+
 ## 2026-12-03 · Sprint 2 complete (S2-01 – S2-05), and Sprint 1 fixes
 
 **Who**: Eshad Bin Reza.

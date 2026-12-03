@@ -1,0 +1,25 @@
+{
+  "name": "clearissue",
+  "private": true,
+  "description": "Everyday commands for the whole stack. Each runs Docker Compose (scripts/compose.mjs); you need only Docker and Node.",
+  "scripts": {
+    "dev": "node scripts/urls.mjs && node scripts/compose.mjs up --build",
+    "start": "node scripts/compose.mjs up --build -d && node scripts/urls.mjs",
+    "stop": "node scripts/compose.mjs down",
+    "logs": "node scripts/compose.mjs logs -f",
+    "reset-db": "node scripts/compose.mjs down -v && node scripts/compose.mjs up --build -d && node scripts/urls.mjs",
+    "migrate": "node scripts/compose.mjs exec -T db /db/migrate.sh",
+    "seed": "node scripts/compose.mjs exec -T db /db/seed.sh",
+    "psql": "node scripts/compose.mjs exec db psql",
+    "test": "npm run test:db && npm run test:api",
+    "test:db": "node scripts/compose.mjs exec -T db pg_prove --failures --ext .sql -r /db/tests/",
+    "test:api": "node scripts/compose.mjs exec -T db dropdb --if-exists --force clearissue_test && node scripts/compose.mjs exec -T db createdb clearissue_test && node scripts/compose.mjs exec -T db env PGDATABASE=clearissue_test /db/migrate.sh && node scripts/compose.mjs exec -T api pytest",
+    "lint": "npm run lint:api && npm run lint:web",
+    "lint:api": "node scripts/compose.mjs exec -T api ruff check . && node scripts/compose.mjs exec -T api ruff format --check .",
+    "lint:web": "node scripts/compose.mjs exec -T web npm run lint && node scripts/compose.mjs exec -T web npm run typecheck",
+    "format": "node scripts/compose.mjs exec -T api ruff format . && node scripts/compose.mjs exec -T api ruff check --fix ."
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

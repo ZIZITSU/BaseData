@@ -7,10 +7,10 @@ breaking changes, and its own docs ship in
 
 ## Running
 
-`make up` runs it in Docker at http://localhost:3000 with hot reload. For
+`npm run dev` runs it in Docker at http://localhost:3000 with hot reload. For
 editor autocomplete, also run `cd frontend && npm ci` once on your machine.
 
-Checks: `make lint-web` (eslint + `next typegen && tsc`). CI also runs
+Checks: `npm run lint:web` (eslint + `next typegen && tsc`). CI also runs
 `npm run build`.
 
 ## Things that differ from older Next.js

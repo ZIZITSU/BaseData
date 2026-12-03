@@ -1,6 +1,6 @@
 # Coding style
 
-Linters enforce what they can (`make lint`, and CI). This page covers the
+Linters enforce what they can (`npm run lint`, and CI). This page covers the
 rest. When in doubt, match the code around you.
 
 ## General
@@ -66,7 +66,7 @@ $$;
 
 ## Python (backend)
 
-- Python 3.12, formatted and linted by **ruff** (`make format`, `make lint-api`).
+- Python 3.12, formatted and linted by **ruff** (`npm run format`, `npm run lint:api`).
   Config: `backend/pyproject.toml`.
 - Type hints on every function signature. Pydantic models for every request
   and response body.
@@ -80,14 +80,14 @@ $$;
   decides whether something is *allowed*, it belongs in the database.
 - Map database errors to HTTP in one place (an exception handler, added in
   S1-03), not in each endpoint.
-- Tests with pytest against the real database (`make test-api`). Name tests
+- Tests with pytest against the real database (`npm run test:api`). Name tests
   after behaviour: `test_discard_without_reason_is_rejected`.
 - Never log or return secrets, password hashes or other users' personal data.
 
 ## TypeScript and React (frontend)
 
 - Strict TypeScript; no `any`. ESLint (Next.js core-web-vitals config) must
-  pass: `make lint-web`.
+  pass: `npm run lint:web`.
 - Server components by default. Add `"use client"` only for interactivity
   (forms, toggles), and keep client components small.
 - File names `kebab-case.tsx`; components `PascalCase`; one component per

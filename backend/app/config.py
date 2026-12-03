@@ -18,8 +18,8 @@ class Settings(BaseSettings):
     mail_from: str = "ClearIssue <no-reply@clearissue.local>"
     # Uploaded attachments (a docker volume in development).
     upload_dir: str = "/data/uploads"
-    # Session cookies are Secure (HTTPS only). Browsers treat http://localhost
-    # as secure, so this works in development too.
+    # Session cookies are Secure (HTTPS only). docker-compose.yml turns this
+    # off for local development over http, which Safari would otherwise refuse.
     cookie_secure: bool = True
 
 

@@ -17,8 +17,8 @@ How Team BaseData works on ClearIssue. Read [CLAUDE.md](CLAUDE.md) and
    (backlog ID, lower case, plus a few words).
 4. **Database first.** New migration(s) for tables and routines, with pgTAP
    tests. Then the API endpoint(s) with pytest tests. Then the UI.
-5. **Check locally**: `make lint && make test`. For schema changes also
-   `make reset-db && make test-db` (proves a clean rebuild works) and
+5. **Check locally**: `npm run lint && npm test`. For schema changes also
+   `npm run reset-db && npm run test:db` (proves a clean rebuild works) and
    `make er-diagram` if tables or keys changed.
 6. **Update docs** that your change makes stale, and add a
    [progress log](docs/progress.md) entry.
@@ -53,7 +53,7 @@ An item is done when all of these hold:
 - [ ] Rules are enforced in the database (a direct SQL call cannot break them).
 - [ ] pgTAP tests for every new procedure, function and trigger; pytest for
       every new endpoint, including at least one "not allowed" case.
-- [ ] `make lint` and `make test` pass; CI is green.
+- [ ] `npm run lint` and `npm test` pass; CI is green.
 - [ ] Migrations are new files; nothing merged was edited.
 - [ ] Docs updated (`docs/`, `CLAUDE.md` if conventions changed), progress
       log entry added, backlog status updated.

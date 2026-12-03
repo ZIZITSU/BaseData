@@ -355,19 +355,19 @@ as a new migration with the item that first needs it:
 
 - Files: `db/migrations/NNNN_short_description.sql`, four digits, next free
   number. One coherent change per file.
-- `db/migrate.sh` (run by `make migrate`, and automatically on `make up`)
+- `db/migrate.sh` (run by `npm run migrate`, and automatically on `npm run dev`)
   applies every file not yet recorded in `schema_migrations`, in order, each
   inside one transaction.
 - **Never edit a migration that is on `main`.** Other machines and CI have
   already applied it. Write a new migration (`ALTER TABLE ...`) instead.
-- Before merging, check a clean rebuild works: `make reset-db && make test-db`.
+- Before merging, check a clean rebuild works: `npm run reset-db && npm run test:db`.
 - Adding an enum value: `ALTER TYPE x ADD VALUE 'NEW';` in its own migration
   (it cannot be used in the same transaction that adds it).
 - After changing tables or keys: `make er-diagram` and commit the images.
 
 ## Testing with pgTAP
 
-- Tests live in `db/tests/NNNN_<topic>_test.sql`; run with `make test-db`
+- Tests live in `db/tests/NNNN_<topic>_test.sql`; run with `npm run test:db`
   (pg_prove). CI runs them on every PR.
 - Each file: `BEGIN; CREATE EXTENSION IF NOT EXISTS pgtap; SELECT plan(n);`
   … `SELECT * FROM finish(); ROLLBACK;`. Everything is rolled back, so tests
@@ -405,7 +405,7 @@ as a new migration with the item that first needs it:
 
 ## Seed data
 
-`db/seeds/*.sql` runs after migrations (`make seed`, automatic on `make up`).
+`db/seeds/*.sql` runs after migrations (`npm run seed`, automatic on `npm run dev`).
 `0001_iut_config.sql` creates the IUT pilot institution, its departments,
 the default categories (SRS 4.5) and the default SLA table (SRS 4.4). `0002_dev_users.sql` adds one active account per role (usernames
 `operator`, `admin`, `authority`, `facilities`, `electrician`, `student`), all

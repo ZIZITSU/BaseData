@@ -13,13 +13,14 @@ Development Lab (the product and the process).
 
 ## Quick start
 
-Requirements: Docker with Compose v2, and `make`.
+Requirements: Docker (Desktop, running) and Node.js 20 or newer. Nothing
+else to install: the database, Python API and web app all run in Docker.
 
 ```bash
 git clone https://github.com/ZIZITSU/BaseData.git
 cd BaseData
 cp .env.example .env      # optional: defaults work as-is
-make up                   # build and start everything
+npm run dev               # build and start everything; Ctrl+C stops it
 ```
 
 | Service | URL |
@@ -27,7 +28,7 @@ make up                   # build and start everything
 | Web app | http://localhost:3000 |
 | API docs (Swagger) | http://localhost:8000/docs |
 | Emails sent by the app (Mailpit) | http://localhost:8025 |
-| PostgreSQL | `localhost:5433`, user/password/db `clearissue` (`make psql`) |
+| PostgreSQL | `localhost:5433`, user/password/db `clearissue` (`npm run psql`) |
 
 Sign in with a development account, all with the password `Dev-pass-2026`:
 
@@ -44,19 +45,28 @@ Or sign up with any `@iut-dhaka.edu` address: the verification code arrives
 in Mailpit, not a real inbox.
 
 The api and web containers run under your own user ID, so files they write
-into `backend/` and `frontend/` belong to you. `make` sets this for you; if
-you run `docker compose` directly and your user ID is not 1000, first run
+into `backend/` and `frontend/` belong to you. The npm scripts (and `make`)
+set this for you; if you run `docker compose` directly and your user ID is not 1000, first run
 `export HOST_UID=$(id -u) HOST_GID=$(id -g)`. A "permission denied" on
 `backend/.pytest_cache`, `.ruff_cache` or `frontend/next-env.d.ts` means
-older root-owned files: delete them once with `sudo rm -rf` on those paths. `make help` lists every command; the main ones:
+older root-owned files: delete them once with `sudo rm -rf` on those paths.
+
+Every command (all in the root `package.json`):
 
 ```bash
-make test        # pgTAP database tests + pytest API tests (on a separate test database)
-make lint        # ruff, eslint, tsc
-make migrate     # apply new migrations
-make reset-db    # wipe the database and rebuild from migrations + seeds
-make er-diagram  # regenerate docs/er-diagram.* from the schema
+npm run dev       # start everything with logs in the terminal; Ctrl+C stops it
+npm start         # start everything in the background (npm stop to stop, npm run logs to watch)
+npm test          # pgTAP database tests + pytest API tests (on a separate test database)
+npm run lint      # ruff, eslint, tsc
+npm run format    # ruff format the API
+npm run migrate   # apply new migrations
+npm run reset-db  # wipe the database and rebuild from migrations + seeds
+npm run psql      # psql shell on the dev database
 ```
+
+The same commands exist as `make` targets (`make help`; CI uses them), and
+`make er-diagram` regenerates `docs/er-diagram.*` from the schema (needs
+graphviz).
 
 ## Documentation
 
