@@ -1,0 +1,82 @@
+# ClearIssue
+
+A complaint management system for universities, by **Team BaseData** (IUT).
+Students, faculty and staff file complaints and track them to closure. The
+Complaint Authority reviews each one, Management routes it to a department and
+a worker, the worker fixes it, and the complainant confirms the fix. Every
+step has a named responsible person, a deadline (SLA) and an entry in a
+tamper-evident, hash-chained log.
+
+One project for two courses: **CSE 4508** RDBMS Programming Lab (the
+database: schema, PL/pgSQL, queries, performance) and **CSE 4510** Software
+Development Lab (the product and the process).
+
+## Quick start
+
+Requirements: Docker with Compose v2, and `make`.
+
+```bash
+git clone https://github.com/ZIZITSU/BaseData.git
+cd BaseData
+cp .env.example .env      # optional: defaults work as-is
+make up                   # build and start everything
+```
+
+| Service | URL |
+|---|---|
+| Web app | http://localhost:3000 |
+| API docs (Swagger) | http://localhost:8000/docs |
+| PostgreSQL | `localhost:5433`, user/password/db `clearissue` (`make psql`) |
+
+The home page says "API connected. Database schema at 0009_…" when all three
+layers are up.
+
+The api and web containers run under your own user ID, so files they write
+into `backend/` and `frontend/` belong to you. `make` sets this for you; if
+you run `docker compose` directly and your user ID is not 1000, first run
+`export HOST_UID=$(id -u) HOST_GID=$(id -g)`. A "permission denied" on
+`backend/.pytest_cache`, `.ruff_cache` or `frontend/next-env.d.ts` means
+older root-owned files: delete them once with `sudo rm -rf` on those paths. `make help` lists every command; the main ones:
+
+```bash
+make test        # pgTAP database tests + pytest API tests
+make lint        # ruff, eslint, tsc
+make migrate     # apply new migrations
+make reset-db    # wipe the database and rebuild from migrations + seeds
+make er-diagram  # regenerate docs/er-diagram.* from the schema
+```
+
+## Documentation
+
+Start here, in this order:
+
+1. [docs/progress.md](docs/progress.md): where the project stands, what the
+   last person did, what is next.
+2. [CONTRIBUTING.md](CONTRIBUTING.md): workflow, branches, PRs, definition of done.
+3. [docs/architecture.md](docs/architecture.md): stack, the database-first
+   principle, repository layout, decisions log.
+4. [docs/database.md](docs/database.md): the schema, the rules and where each
+   is enforced, the routine roadmap, migrations and pgTAP.
+5. [docs/requirements.md](docs/requirements.md): the SRS essentials
+   (lifecycle, business rules, SLA, input rules). Full SRS in
+   [docs/reference/](docs/reference/).
+6. [docs/backlog.md](docs/backlog.md): backlog items, owners and sprints.
+7. [docs/coding-style.md](docs/coding-style.md),
+   [docs/frontend.md](docs/frontend.md),
+   [docs/ui-guidelines.md](docs/ui-guidelines.md),
+   [docs/wireframes/](docs/wireframes/README.md).
+
+Using Claude Code? [CLAUDE.md](CLAUDE.md) is loaded automatically, and the
+project's skills are in [.claude/skills/](.claude/skills/).
+
+## Team
+
+| Member | ID | Owns (RDBMS roles) |
+|---|---|---|
+| Eshad Bin Reza | 230041117 | Lead: schema, ER, constraints |
+| Zahin Ahmed | 230041123 | Procedures and transactions |
+| Mahir Labib | 230041139 | Functions: SLA, load, hashes |
+| Abrar Faiyaz | 230041143 | Triggers and the audit log |
+| Mueej Al Basit | 230041151 | Indexes, roles, test data |
+
+Backlog item owners: [docs/backlog.md](docs/backlog.md).

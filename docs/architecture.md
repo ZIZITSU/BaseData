@@ -1,0 +1,125 @@
+# Architecture
+
+ClearIssue is a multi-tenant web application: one deployment serves many
+institutions, each fully isolated (SRS 1.2). It is built for two courses at
+once: CSE 4508 (RDBMS Programming Lab, marks the **database**) and CSE 4510
+(Software Development Lab, marks the **product and process**).
+
+## Stack
+
+| Layer | Technology | Where |
+|---|---|---|
+| Database | PostgreSQL 16, PL/pgSQL, pgcrypto, pgTAP | `db/` |
+| API | Python 3.12, FastAPI, Pydantic, psycopg 3 (no ORM) | `backend/` |
+| Web | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 | `frontend/` |
+| Local runtime | Docker Compose | `docker-compose.yml` |
+| CI | GitHub Actions: ruff, eslint, tsc, pgTAP, pytest, next build | `.github/workflows/ci.yml` |
+| Tracking | GitHub Projects board + issues per backlog item | `scripts/github/setup-board.sh` |
+| Demo hosting | One cloud VM with HTTPS and backups | FD-01 |
+
+## The one principle: the database owns the rules
+
+> "Rules in database. Fast app development. Our trade-off: database first;
+> API only calls it." (SWE proposal, slide 10)
+
+```
+ Browser ──► Next.js (web) ──/api/*──► FastAPI (api) ──SQL──► PostgreSQL
+              UI, forms,               auth, sessions,         constraints, triggers,
+              client-side              input shape checks,     functions, procedures,
+              validation               calls routines,         row-level security,
+              for UX only              maps errors to HTTP     action log
+```
+
+- **PostgreSQL** enforces every business rule: states and transitions, SLA
+  maths, assignment, privacy, the audit log. A rule is "done" only when the
+  database rejects a violation, whatever client sends it (Lab 4 handout:
+  "Validation by constraints and triggers, not by the front end").
+- **FastAPI** is thin. It authenticates the user, checks the shape of the
+  input with Pydantic, calls one procedure or query inside one transaction,
+  and turns database errors into HTTP responses (constraint → 422 with a
+  field message, permission → 403, invalid transition → 409). It holds no
+  business logic of its own.
+- **Next.js** renders the UI. It validates forms too, but only so users get
+  instant feedback (FR-SUB-06); the server is the authority.
+
+Why no ORM: the API mostly calls PL/pgSQL routines and hand-written queries
+whose SQL the team must be able to explain in the viva. Plain SQL through
+psycopg keeps that SQL visible.
+
+## Request flow
+
+1. The browser calls `/api/v1/...` on the web origin (`localhost:3000`).
+2. Next.js rewrites `/api/*` to FastAPI (`next.config.ts`). Cookies therefore
+   stay first-party, which secure session cookies need (NFR-SEC-04, S1-03).
+   Server components may also call FastAPI directly at `API_INTERNAL_URL`.
+3. FastAPI gets a pooled connection (`app/db.py: get_conn`); the request runs
+   in one transaction that commits on success and rolls back on error.
+4. From S1-03 on, the API sets the current user and institution on the
+   connection (e.g. `SET LOCAL app.user_id = ...`) so row-level security
+   policies and `trg_audit` know who is acting.
+
+## Repository layout
+
+```
+.
+├── CLAUDE.md                 instructions for Claude Code sessions
+├── CONTRIBUTING.md           workflow, branches, PRs, definition of done
+├── Makefile                  every common command (`make help`)
+├── docker-compose.yml        db, migrate, api, web
+├── db/
+│   ├── Dockerfile            postgres:16 + pgTAP + pg_prove
+│   ├── migrate.sh            applies db/migrations in order
+│   ├── seed.sh               loads db/seeds
+│   ├── migrations/           NNNN_*.sql, never edited once merged
+│   ├── seeds/                development data
+│   └── tests/                pgTAP tests
+├── backend/
+│   ├── app/
+│   │   ├── main.py           FastAPI app, mounts /api/v1
+│   │   ├── config.py         settings from environment
+│   │   ├── db.py             connection pool, get_conn dependency
+│   │   └── api/v1/           one module per feature area (routers)
+│   └── tests/                pytest
+├── frontend/
+│   └── src/
+│       ├── app/              routes (App Router)
+│       └── components/       shared components
+├── docs/                     everything a new developer needs (start at README)
+└── scripts/                  ER diagram, wireframe rendering, GitHub board setup
+```
+
+## Where new code goes
+
+| You are adding… | Put it in… |
+|---|---|
+| A table, column, constraint | a new `db/migrations/NNNN_*.sql` |
+| A function, procedure or trigger | a new migration (`CREATE OR REPLACE` to change it later), plus `db/tests/` |
+| A view or analytical query used by reports | a migration (views) or the API module that serves it |
+| An endpoint | `backend/app/api/v1/<area>.py`, registered in `api/v1/__init__.py`, plus `backend/tests/` |
+| Request/response models | next to the endpoint (Pydantic), until an area grows large enough for its own `schemas.py` |
+| A page | `frontend/src/app/<route>/page.tsx` (see [frontend.md](frontend.md)) |
+| A shared UI piece | `frontend/src/components/` |
+
+## Decisions log
+
+Short records of choices that are easy to second-guess later. Add new ones at
+the bottom with the date.
+
+1. **2026-12-02 · Database-first, no ORM.** See above.
+2. **2026-12-02 · Synchronous psycopg in `def` endpoints.** FastAPI runs them
+   in a thread pool. Simpler to read and explain than async, and fast enough
+   for the demo load. Revisit only with load-test evidence (TH-03).
+3. **2026-12-02 · Web proxies the API (`/api/*` rewrite).** One origin for
+   the browser: no CORS, first-party cookies.
+4. **2026-12-02 · Everything runs in Docker for development.** The only
+   requirement on a laptop is Docker. Host installs (`npm ci`,
+   a Python venv) are optional, for editor tooling.
+5. **2026-12-02 · Database exposed on host port 5433.** Avoids clashing with a
+   locally installed PostgreSQL on 5432.
+6. **2026-12-02 · The web container builds into `.next-docker`.** Keeps its
+   root-owned files away from the host's `.next`.
+7. **2026-12-02 · No extra indexes before S3-05.** Needed for honest
+   before/after `EXPLAIN ANALYZE` evidence ([database.md](database.md)).
+8. **2026-12-02 · The 14 tables first, the rest later.** Attachments,
+   notifications, emergency contacts, AI suggestions and auth tokens are added
+   by the items that need them ([database.md](database.md#tables-still-to-add)).
