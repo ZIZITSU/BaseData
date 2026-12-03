@@ -1,0 +1,51 @@
+-- Shared fixture for the pgTAP tests. Include it at the top of a test with
+--   \ir fixtures.psql
+-- It runs inside the test's transaction, so it is rolled back with it.
+-- (pg_prove only runs *.sql files, so this file is never run on its own.)
+--
+-- Two institutions, TUA and TUB, so cross-tenant references can be tested.
+-- Look rows up with the pg_temp helpers below, e.g. pg_temp.usr('student_a').
+
+INSERT INTO institution (name, short_code) VALUES
+  ('Test University A', 'TUA'),
+  ('Test University B', 'TUB');
+
+CREATE FUNCTION pg_temp.inst(p_code text) RETURNS bigint LANGUAGE sql AS
+  $$ SELECT institution_id FROM institution WHERE short_code = p_code $$;
+
+INSERT INTO department (institution_id, name, type) VALUES
+  (pg_temp.inst('TUA'), 'Facilities', 'ADMINISTRATIVE'),
+  (pg_temp.inst('TUB'), 'Facilities', 'ADMINISTRATIVE');
+
+CREATE FUNCTION pg_temp.dept(p_code text, p_name text) RETURNS bigint LANGUAGE sql AS
+  $$ SELECT department_id FROM department WHERE institution_id = pg_temp.inst(p_code) AND name = p_name $$;
+
+INSERT INTO category (institution_id, name, is_sensitive, default_department_id) VALUES
+  (pg_temp.inst('TUA'), 'Electrical', false, pg_temp.dept('TUA', 'Facilities')),
+  (pg_temp.inst('TUA'), 'Harassment', true,  NULL),
+  (pg_temp.inst('TUB'), 'Electrical', false, pg_temp.dept('TUB', 'Facilities'));
+
+CREATE FUNCTION pg_temp.cat(p_code text, p_name text) RETURNS bigint LANGUAGE sql AS
+  $$ SELECT category_id FROM category WHERE institution_id = pg_temp.inst(p_code) AND name = p_name $$;
+
+INSERT INTO app_user (institution_id, department_id, username, full_name, email, role) VALUES
+  (pg_temp.inst('TUA'), NULL, 'student_a',  'Student Alpha',  'student_a@tua.edu',  'COMPLAINANT'),
+  (pg_temp.inst('TUA'), NULL, 'reviewer_a', 'Reviewer Alpha', 'reviewer_a@tua.edu', 'AUTHORITY'),
+  (pg_temp.inst('TUA'), pg_temp.dept('TUA', 'Facilities'), 'manager_a', 'Manager Alpha', 'manager_a@tua.edu', 'MANAGEMENT'),
+  (pg_temp.inst('TUA'), pg_temp.dept('TUA', 'Facilities'), 'worker_a',  'Worker Alpha',  'worker_a@tua.edu',  'WORKER'),
+  (pg_temp.inst('TUB'), NULL, 'student_b',  'Student Beta',   'student_b@tub.edu',  'COMPLAINANT'),
+  (pg_temp.inst('TUB'), pg_temp.dept('TUB', 'Facilities'), 'worker_b',  'Worker Beta',   'worker_b@tub.edu',   'WORKER');
+
+-- Usernames are unique per institution; the fixture keeps them unique overall.
+CREATE FUNCTION pg_temp.usr(p_username text) RETURNS bigint LANGUAGE sql AS
+  $$ SELECT user_id FROM app_user WHERE username = p_username $$;
+
+-- One valid complaint in TUA, filed by student_a.
+INSERT INTO complaint (institution_id, public_ref, complainant_id, category_id, title, description, receipt_hash)
+VALUES (pg_temp.inst('TUA'), 'TUA-2026-000001', pg_temp.usr('student_a'), pg_temp.cat('TUA', 'Electrical'),
+        'Fan not working in room 301',
+        'The ceiling fan in room 301 has not worked since Monday morning.',
+        encode(digest('fixture', 'sha256'), 'hex'));
+
+CREATE FUNCTION pg_temp.cmp(p_ref text) RETURNS bigint LANGUAGE sql AS
+  $$ SELECT complaint_id FROM complaint WHERE public_ref = p_ref $$;
