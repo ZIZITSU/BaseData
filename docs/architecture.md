@@ -182,3 +182,19 @@ the bottom with the date.
     uploads of up to 50 MB would hit server-action body limits. The Next.js
     proxy skips `/api` for the same reason (proxy buffers bodies up to
     10 MB).
+13. **2026-12-03 · Expired review claims are released lazily.** No
+    scheduler yet: `release_expired_claims` runs when a reviewer opens the
+    queue and before each claim, which is exactly when a stale claim would
+    matter. The SLA job of S3-02 can call it too.
+14. **2026-12-03 · The responsible user at approval is the department's
+    least-busy Management user.** BR-08 needs one from APPROVED on; the SRS
+    does not say which. Approval is refused while a department has no active
+    Management user, so a complaint never waits with nobody responsible.
+15. **2026-12-03 · Any priority may be set at approval.** BR-12 limits
+    priority changes once work is under way; at approval the reviewer is
+    setting it for the first time.
+16. **2026-12-03 · Marking fixed closes the work order.** The order is DONE
+    and the complaint AWAITING_VERIFICATION; if the complainant rejects the
+    fix (S3-01), Management assigns a new order. Reassigning from
+    IN_PROGRESS goes back to ASSIGNED; S3-01's transition table must allow
+    both moves.

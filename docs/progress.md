@@ -9,6 +9,87 @@ was decided, and what the next person should know.
 
 ---
 
+## 2026-12-03 · Sprint 2 complete (S2-01 – S2-05), and Sprint 1 fixes
+
+**Who**: Eshad Bin Reza.
+
+**Sprint 1 fixes**
+
+- The email domain is now checked for every account, not only at sign-up:
+  the first Admin of a new institution and invited staff were accepted with
+  any address (`0016_email_domain_rule`, `trg_app_user_email_domain`; the
+  Platform form also checks it as you type).
+- The "New complaint" button on the home page is centred.
+- The development database was reset (`make reset-db`): only IUT and the six
+  development accounts remain.
+
+**Delivered**
+
+- Who may work on a complaint (`0018`): `can_access_complaint` (complainant;
+  Complaint Authority, sensitive categories only for sensitive-case
+  reviewers; Management of its department; the assigned worker). Comments,
+  work orders and review decisions now follow the complaint under row-level
+  security; internal notes are hidden from complainants.
+  `add_working_hours` walks the institution's calendar (time zone, working
+  days, hours, holidays) for the 4-working-hour claim; S3-02's
+  `compute_due_at` should build on it.
+- S2-01 · Review queue (`/review`, `0020`): oldest first, claim (locked to
+  one reviewer, released after 4 working hours), release, approve with
+  corrections to category, department and priority, or discard with a
+  reason code (shown to the complainant).
+- S2-02 · Sensitive complaints only reach designated reviewers; a reviewer
+  makes a public complaint private with a logged reason; after review starts
+  the complainant adds amendments (text and up to 5 more files) instead of
+  editing.
+- S2-03 · Routing and assignment (`0019`): approval routes to the
+  department and makes its least-busy Management user responsible;
+  `worker_load`, `eligible_workers` (skill for the category or its parent),
+  `suggest_worker` (lowest load, then longest without work); "no capacity"
+  flag; automatic assignment where the department has `auto_assign`;
+  `assign_work_order` (assign, reassign with a note) and
+  `unassign_work_order`. BR-08 is a constraint (`ck_complaint_responsible`).
+- S2-04 · Management dashboard (`/manage`: stat bar, filters, search,
+  assign/reassign/unassign dialogs) and worker tasks (`/tasks`: start, mark
+  fixed with a note and up to 3 photos → AWAITING_VERIFICATION).
+- S2-05 · The private thread on `/complaints/[id]` for everyone with access
+  (`0021`): messages with up to 3 files, internal notes for staff, edit own
+  message for 5 minutes (earlier text logged), "Complainant" instead of the
+  name on anonymous complaints for Management and Workers.
+- Views `v_complaint_overview` and `v_my_work_orders` (`0022`,
+  `security_invoker`).
+
+**Verified**: `make reset-db`, `make lint`, `make test`: 527 pgTAP tests
+(13 files) and 56 pytest tests pass. Mutation run on the three new
+constraints: every one is caught. End to end through the web origin with the
+development accounts: file → claim → approve → assign → start → messages,
+internal note, amendment → mark fixed with a photo, and a discard; each
+page checked in the rendered HTML, including that the student never receives
+the internal note and the manager never receives the anonymous student's
+name.
+
+**Not done / decisions** (see architecture decisions 13–16)
+
+- Still **not checked visually in a browser**: click through `/review`,
+  `/manage` and `/tasks` before the demo.
+- Expired claims are released when the queue is opened or a claim is made
+  (no scheduler).
+- Notifications for assignment and messages are S3-04; SLA deadlines
+  (`review_due_at`, `resolution_due_at`, so "Breached" stays 0) are S3-02;
+  accepting or rejecting a fix is S3-01. Reassigning from IN_PROGRESS goes
+  back to ASSIGNED; S3-01's transition table must allow it.
+- "Ask the complainant for information" (FR-COM-03) is not built; reviewers
+  can write in the thread.
+- Staff can still read all complaint rows of their institution directly;
+  the screens and routines use `can_access_complaint`. Moving it into the
+  row-level policies is S3-05.
+- Queue tabs and dashboard filters are not kept in the URL.
+
+**Next**: Sprint 3. S3-01 (state machine, `resolve_complaint`,
+`reopen_complaint`) first; S3-02 builds the SLA deadlines on
+`add_working_hours`.
+
+---
+
 ## 2026-12-03 · Sprint 1 complete (S1-01 – S1-05)
 
 **Who**: Eshad Bin Reza.

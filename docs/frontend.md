@@ -29,15 +29,15 @@ Checks: `make lint-web` (eslint + `next typegen && tsc`). CI also runs
 The SRS screens (8.1.2) map to routes as below. Role-specific areas use route
 groups so each gets its own layout (mobile bottom nav vs. desktop console).
 Build each route in the sprint whose backlog item needs it. Built so far
-(Sprint 1): the first block below.
+(Sprints 1 and 2): the rows marked ✓.
 
 | Route | Screen | Users | Item |
 |---|---|---|---|
 | `/sign-in`, `/sign-up`, `/verify` | Sign in / sign up / code | all | S1-02 ✓ |
 | `/forgot-password`, `/set-password?token=` | Reset and invitation links | all | S1-02 ✓ |
-| `/` | Home: my complaints (staff: placeholder; Admin and Operator redirected) | complainant | S1-05 ✓ |
+| `/` | Home: my complaints (other roles redirected to their screen) | complainant | S1-05 ✓ |
 | `/complaints/new` | New complaint, attachments, voice recorder | complainant | S1-04 ✓ |
-| `/complaints/[id]` | Detail (timeline and thread later) | complainant ✓, all with access later | S1-05 ✓, S2-05, S3-03 |
+| `/complaints/[id]` | Detail, thread, internal notes (staff), amendments, make private (Authority); timeline later | everyone who may work on it | S1-05 ✓, S2-05 ✓, S3-03 |
 | `/complaints/[id]/receipt` | Receipt | complainant | S1-05 ✓ |
 | `/complaints/[id]/edit` | Edit before review | complainant | S1-05 ✓ |
 | `/profile` | Profile, sign out (everywhere) | all | S1-02 ✓ (counters S4-02) |
@@ -45,9 +45,9 @@ Build each route in the sprint whose backlog item needs it. Built so far
 | `/platform` | Institutions | Platform Operator | S1-01 ✓ |
 | `/public` | Public feed | members | S4-01 |
 | `/emergency` | Emergency contacts | members | S4-03 |
-| `/review` | Review queue | Complaint Authority | S2-01 |
-| `/manage` | Management dashboard | Management | S2-04 |
-| `/tasks` | Worker tasks | Worker | S2-04 |
+| `/review` | Review queue: claim, release, approve and route, discard | Complaint Authority | S2-01 ✓ |
+| `/manage` | Management dashboard: stat bar, filters, assign, reassign, unassign | Management | S2-04 ✓ |
+| `/tasks` | Worker tasks: start, mark fixed with photos (mobile layout) | Worker | S2-04 ✓ |
 | `/reports` | Reports | Management, Admin | S4-02 |
 | `/verify-receipt` | Receipt verification | anyone | Release 2 |
 
