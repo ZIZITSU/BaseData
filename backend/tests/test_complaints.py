@@ -300,11 +300,17 @@ def test_other_peoples_complaints_are_not_found(sign_in, world):
         "attachment_id"
     ]
 
-    for username in ("student_c", "student_b", "reviewer_a"):
+    # Other complainants, another institution, and staff outside the
+    # complaint's scope (the Admin; Management before routing).
+    for username in ("student_c", "student_b", "admin_a", "manager_a"):
         other = sign_in(username)
         assert other.get(f"{API}/{complaint_id}").status_code == 404, username
         assert other.get(f"{API}/{complaint_id}/attachments/{attachment_id}").status_code == 404
         assert other.get(f"{API}/mine").json() == []
+    # The Complaint Authority reviews it (S2-01).
+    reviewer = sign_in("reviewer_a")
+    assert reviewer.get(f"{API}/{complaint_id}").status_code == 200
+    assert reviewer.get(f"{API}/{complaint_id}/attachments/{attachment_id}").status_code == 200
     assert sign_in("student_c").post(f"{API}/{complaint_id}/withdraw").status_code == 404
     assert sign_in("student_b").post(f"{API}/{complaint_id}/withdraw").status_code == 404
 
