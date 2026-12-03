@@ -6,7 +6,6 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 
 SELECT plan(66);
 
-INSERT INTO institution_domain (institution_id, domain) VALUES (pg_temp.inst('TUA'), 'tua.edu');
 
 -- A fixed fake hash; the API makes real Argon2id hashes.
 CREATE FUNCTION pg_temp.register(p_username text, p_email text, p_privacy boolean DEFAULT true,

@@ -152,6 +152,21 @@ def test_invitation_rules_come_back_as_field_errors(sign_in, world):
     assert complainant.status_code == 422  # not a staff role
 
 
+def test_invited_staff_need_an_email_on_the_institution_domain(sign_in, world):
+    # SRS 8.1.4: staff emails follow the same domain rule as sign-up.
+    admin = sign_in("admin_a")
+    base = {"username": "boss", "full_name": "Boss Person", "role": "AUTHORITY"}
+    for email in ("boss@gmail.com", "boss@tub.edu"):
+        refused = admin.post(f"{ADMIN}/users", json=base | {"email": email})
+        assert refused.status_code == 422, email
+        assert refused.json() | {"code": None} == {
+            "detail": "The email address must end in @tua.edu",
+            "field": "email",
+            "code": None,
+        }
+    assert admin.post(f"{ADMIN}/users", json=base | {"email": "boss@tua.edu"}).status_code == 201
+
+
 def test_admin_changes_and_deactivates_staff(sign_in, world):
     admin = sign_in("admin_a")
     worker = sign_in("worker_a")
@@ -205,6 +220,27 @@ def test_operator_creates_an_institution_and_invites_its_admin(sign_in, client, 
         },
     )
     assert (no_domain.status_code, no_domain.json()["field"]) == (422, "domains")
+
+
+def test_new_institution_admin_needs_an_email_on_its_domains(sign_in, owner, world):
+    operator = sign_in("operator")
+    refused = operator.post(
+        f"{PLATFORM}/institutions",
+        json={
+            "name": "Brac University",
+            "short_code": "BRACU",
+            "domains": ["bracu.ac.bd"],
+            "admin_username": "bracu_admin",
+            "admin_full_name": "Bracu Admin",
+            "admin_email": "admin@bra.ac.bd",
+        },
+    )
+    assert refused.status_code == 422, refused.text
+    assert refused.json()["field"] == "email"
+    assert refused.json()["detail"] == "The email address must end in @bracu.ac.bd"
+    # Nothing of the institution is left behind.
+    left = owner.execute("SELECT count(*) AS n FROM institution WHERE short_code = 'BRACU'")
+    assert left.fetchone()["n"] == 0
 
 
 def test_operator_sees_no_complaints(sign_in, world):

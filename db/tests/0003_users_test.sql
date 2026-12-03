@@ -3,7 +3,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
 \ir fixtures.psql
 
-SELECT plan(27);
+SELECT plan(33);
 
 -- A helper that inserts a TUA user with the given values; the tests below
 -- change one value at a time.
@@ -17,7 +17,7 @@ CREATE FUNCTION pg_temp.add_user(
   INSERT INTO app_user (institution_id, username, full_name, email, role, department_id,
                         member_type, is_sensitive_reviewer, status, password_hash)
   VALUES (pg_temp.inst(p_institution), p_username, p_full_name,
-          coalesce(p_email, p_username || '@test.edu'), p_role, p_department,
+          coalesce(p_email, p_username || '@' || lower(p_institution) || '.edu'), p_role, p_department,
           p_member, p_sensitive, p_status, p_password)
 $$;
 
@@ -27,7 +27,7 @@ SELECT lives_ok($$SELECT pg_temp.add_user(repeat('a', 30))$$, 'a 30-character us
 SELECT throws_like($$SELECT pg_temp.add_user('ab')$$, '%"ck_app_user_username"%', 'username needs 3 characters');
 SELECT throws_ok($$SELECT pg_temp.add_user(repeat('b', 31))$$, '22001', NULL, 'username longer than 30 is rejected');
 SELECT throws_like($$SELECT pg_temp.add_user('Upper')$$, '%"ck_app_user_username"%', 'username is lower case only');
-SELECT throws_like($$SELECT pg_temp.add_user('student_a', p_email => 'other@test.edu')$$,
+SELECT throws_like($$SELECT pg_temp.add_user('student_a', p_email => 'other@tua.edu')$$,
   '%"uq_app_user_username"%', 'username is unique within an institution');
 SELECT lives_ok($$SELECT pg_temp.add_user('student_a', p_email => 'student_a2@tub.edu', p_institution => 'TUB')$$,
   'the same username is allowed in another institution');
@@ -46,6 +46,24 @@ SELECT throws_like($$SELECT pg_temp.add_user('mail1', p_email => 'not-an-email')
   '%"ck_app_user_email"%', 'email format is checked');
 SELECT throws_like($$SELECT pg_temp.add_user('mail2', p_email => 'STUDENT_A@TUA.EDU')$$,
   '%"uq_app_user_email"%', 'emails are unique, case-insensitively');
+
+-- email domain (SRS 8.1.4, FR-AUTH-02; trg_app_user_email_domain), for every
+-- account with an institution, not only at sign-up
+SELECT throws_ok($$SELECT pg_temp.add_user('dom1', p_email => 'dom1@tub.edu')$$,
+  '22023', 'The email address must end in @tua.edu', 'an email on another institution''s domain is refused');
+SELECT throws_ok($$SELECT pg_temp.add_user('dom2', p_email => 'dom2@gmail.com', p_role => 'AUTHORITY')$$,
+  '22023', 'The email address must end in @tua.edu', 'staff emails are checked too');
+SELECT lives_ok($$SELECT pg_temp.add_user('dom3', p_email => 'Dom3@TUA.EDU')$$,
+  'the domain is matched case-insensitively');
+SELECT throws_ok($$UPDATE app_user SET email = 'student_a@tub.edu' WHERE username = 'student_a'$$,
+  '22023', 'The email address must end in @tua.edu', 'an email cannot be changed to another domain');
+INSERT INTO institution_domain VALUES (pg_temp.inst('TUA'), 'tua.ac.bd');
+SELECT throws_ok($$SELECT pg_temp.add_user('dom4', p_email => 'dom4@x.edu')$$,
+  '22023', 'The email address must end in @tua.ac.bd or @tua.edu', 'the message lists every allowed domain');
+INSERT INTO institution (name, short_code) VALUES ('No Domains University', 'NDU');
+SELECT throws_ok($$SELECT pg_temp.add_user('dom5', p_institution => 'NDU')$$,
+  '22023', 'This institution has no email domains yet, so it cannot have accounts',
+  'an institution without domains cannot have accounts');
 
 -- roles
 SELECT throws_like($$SELECT pg_temp.add_user('sys1', p_role => 'SYSTEM')$$,

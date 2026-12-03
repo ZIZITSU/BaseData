@@ -212,7 +212,7 @@ triggers, functions or procedures, owned by the backlog item listed.
 | Staff only by invitation; complainants never promoted (FR-AUTH-07) | `invite_staff`, `update_staff` | done (S1-01) |
 | An admin cannot demote or deactivate themselves | `update_staff`, `deactivate_user` | done (S1-01) |
 | Every configuration change logged with old and new values (FR-TEN-11) | `log_config_change` | done (S1-01) |
-| Email domain is allowed for the institution (FR-AUTH-02) | `register_complainant` | done (S1-02) |
+| Email domain is one of the institution's, for every account: sign-up, first Admin, invited staff (FR-AUTH-02, 8.1.4) | `trg_app_user_email_domain` (0016) | done (S1-02) |
 | Code: 10 min, 5 attempts, 60 s between, 5 per hour (FR-AUTH-03) | `issue_email_otp`, `verify_email_otp` | done (S1-02) |
 | Lock for 15 min after 5 failed sign-ins (FR-AUTH-05) | `record_failed_sign_in`, `create_session` | done (S1-02) |
 | Session lengths; staff idle 30 min (NFR-SEC-04) | `create_session`, `start_request` | done (S1-02) |
@@ -253,6 +253,7 @@ Every one has pgTAP tests (`db/tests/0006`–`0009`).
 | `invite_staff`, `update_staff`, `set_worker_skills`, `check_staff_fields`, `deactivate_user` | functions | Staff accounts | S1-01 |
 | `log_config_change` | function | CONFIG_CHANGED entry with old and new values | S1-01 |
 | `trg_worker_skill_role`, `trg_app_user_role_skills` | BEFORE triggers | Skills only for workers | S1-01 |
+| `trg_app_user_email_domain` | BEFORE trigger | Email on one of the institution's domains | S1-01, S1-02 |
 | `submit_complaint` | procedure | Store, revision 1, readable ID, receipt hash, log | S1-05 |
 | `edit_complaint`, `withdraw_complaint`, `lock_own_complaint` | procedures, function | Change own complaint before review | S1-05 |
 | `next_public_ref` | function (definer) | Next `IUT-2026-000123` per institution and year | S1-05 |

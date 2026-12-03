@@ -80,6 +80,11 @@ function InstitutionForm({ onDone, onCancel }: { onDone: () => void; onCancel: (
       ["admin_email", checkEmail(value("admin_email"))],
     ];
     for (const [name, message] of checks) if (message) found[name] = message;
+    // Same rule as the database (trg_app_user_email_domain), for instant feedback.
+    const adminDomain = value("admin_email").split("@")[1]?.toLowerCase();
+    if (!found.admin_email && domains.length > 0 && !domains.includes(adminDomain ?? "")) {
+      found.admin_email = `The email address must end in ${domains.map((d) => "@" + d).join(" or ")}`;
+    }
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 

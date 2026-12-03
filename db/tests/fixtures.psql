@@ -13,6 +13,11 @@ INSERT INTO institution (name, short_code) VALUES
 CREATE FUNCTION pg_temp.inst(p_code text) RETURNS bigint LANGUAGE sql AS
   $$ SELECT institution_id FROM institution WHERE short_code = p_code $$;
 
+-- Every account's email must be on one of its institution's domains (0016).
+INSERT INTO institution_domain (institution_id, domain) VALUES
+  (pg_temp.inst('TUA'), 'tua.edu'),
+  (pg_temp.inst('TUB'), 'tub.edu');
+
 INSERT INTO department (institution_id, name, type) VALUES
   (pg_temp.inst('TUA'), 'Facilities', 'ADMINISTRATIVE'),
   (pg_temp.inst('TUB'), 'Facilities', 'ADMINISTRATIVE');

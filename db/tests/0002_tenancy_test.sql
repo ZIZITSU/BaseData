@@ -32,7 +32,7 @@ SELECT ok((SELECT updated_at > '2000-01-01' FROM institution WHERE short_code = 
   'updated_at is refreshed on update');
 
 -- institution_domain
-SELECT lives_ok($$INSERT INTO institution_domain VALUES (pg_temp.inst('TUA'), 'tua.edu')$$,
+SELECT lives_ok($$INSERT INTO institution_domain VALUES (pg_temp.inst('TUA'), 'tua.ac.bd')$$,
   'a valid domain is accepted');
 SELECT throws_like($$INSERT INTO institution_domain VALUES (pg_temp.inst('TUB'), 'TUA.EDU')$$,
   '%"uq_institution_domain_domain"%', 'a domain belongs to one institution, case-insensitively');
