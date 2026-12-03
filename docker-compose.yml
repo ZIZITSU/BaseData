@@ -1,0 +1,82 @@
+# Local development stack. `docker compose up` (or `make up`) starts:
+#   db       PostgreSQL 16 + pgTAP           localhost:5433
+#   migrate  one-shot: applies migrations and dev seeds, then exits
+#   api      FastAPI with auto-reload        localhost:8000  (docs at /docs)
+#   web      Next.js dev server              localhost:3000
+# Settings come from .env (copy .env.example). Defaults below work as-is.
+name: clearissue
+
+x-db-env: &db-env
+  POSTGRES_DB: ${POSTGRES_DB:-clearissue}
+  POSTGRES_USER: ${POSTGRES_USER:-clearissue}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-clearissue}
+  # Let psql, migrate.sh and pg_prove connect without extra flags.
+  PGDATABASE: ${POSTGRES_DB:-clearissue}
+  PGUSER: ${POSTGRES_USER:-clearissue}
+  PGPASSWORD: ${POSTGRES_PASSWORD:-clearissue}
+
+services:
+  db:
+    build: ./db
+    environment: *db-env
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./db:/db:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    build: ./db
+    environment:
+      <<: *db-env
+      PGHOST: db
+    volumes:
+      - ./db:/db:ro
+    command: ["bash", "-c", "/db/migrate.sh && /db/seed.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: ./backend
+    # Run as your own user so files written into ./backend (caches) are yours,
+    # not root's. `make` sets HOST_UID/HOST_GID; 1000 is the usual Linux default.
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      HOME: /tmp
+      DATABASE_URL: postgresql://${POSTGRES_USER:-clearissue}:${POSTGRES_PASSWORD:-clearissue}@db:5432/${POSTGRES_DB:-clearissue}
+      APP_ENV: development
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./backend:/app
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build: ./frontend
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      HOME: /tmp
+      # Next.js forwards /api/* here, so the browser only talks to one origin.
+      API_INTERNAL_URL: http://api:8000
+      NEXT_DIST_DIR: .next-docker
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next-docker
+    command: ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
+    depends_on:
+      - api
+
+volumes:
+  db-data:
