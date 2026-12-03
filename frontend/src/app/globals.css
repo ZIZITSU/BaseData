@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Use these through Tailwind classes (bg-ink, text-muted,
+ * bg-pending-bg ...) rather than raw hex values. Rationale and usage rules:
+ * docs/ui-guidelines.md.
+ */
+@theme {
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+
+  /* Base */
+  --color-canvas: #ffffff;
+  --color-ink: #000000;
+  --color-body: #27272a;
+  --color-muted: #52525b;
+  --color-line: #e4e4e7;
+  --color-subtle: #f4f4f5;
+  --color-danger: #b91c1c;
+
+  /* Status pills (SRS UI-02): always with a text label, never colour alone. */
+  --color-pending-bg: #fef3c7;
+  --color-pending-fg: #854d0e;
+  --color-progress-bg: #dbeafe;
+  --color-progress-fg: #1e40af;
+  --color-resolved-bg: #dcfce7;
+  --color-resolved-fg: #166534;
+  --color-closed-bg: #f4f4f5;
+  --color-closed-fg: #3f3f46;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-body);
+}
