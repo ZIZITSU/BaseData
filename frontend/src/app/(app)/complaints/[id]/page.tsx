@@ -2,18 +2,24 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { AttachmentList } from "@/components/attachment-list";
 import { Badge, StatusPill } from "@/components/status-pill";
-import { apiGet } from "@/lib/api";
-import { formatBytes, formatDateTime, formatSeconds } from "@/lib/format";
-import type { ComplaintDetail } from "@/lib/types";
+import { apiGet, getCurrentUser } from "@/lib/api";
+import { formatDateTime } from "@/lib/format";
+import { DISCARD_REASONS, PRIORITY_LABELS, ROLE_LABELS, STATUS_NAMES, type ComplaintDetail } from "@/lib/types";
 import { card, textLink } from "@/lib/ui";
 
 import { ComplaintActions } from "../complaint-actions";
+import { MakePrivate } from "./make-private";
+import { Composer, Thread } from "./thread";
 
 export const metadata: Metadata = { title: "Complaint · ClearIssue" };
 
-// The complainant's view of their complaint. The timeline and thread are
-// added in S2-05 and S3-03.
+// One complaint, for everyone who may work on it (S2-05): the complainant,
+// the Complaint Authority, the department's Management and the assigned
+// worker. The API leaves out what a role may not see (internal notes for the
+// complainant, an anonymous complainant's name for Management and Workers).
+// The timeline is added in S3-03.
 export default function ComplaintPage(props: PageProps<"/complaints/[id]">) {
   return (
     <Suspense fallback={<p className="text-muted">Loading the complaint…</p>}>
@@ -22,11 +28,18 @@ export default function ComplaintPage(props: PageProps<"/complaints/[id]">) {
   );
 }
 
+const CLOSED_TO_MESSAGES = ["WITHDRAWN", "CLOSED"];
+
 async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["params"] }) {
   const { id } = await params;
-  const complaint = await apiGet<ComplaintDetail>(`/complaints/${encodeURIComponent(id)}`);
-  const base = `/api/v1/complaints/${complaint.complaint_id}/attachments`;
+  const [user, complaint] = await Promise.all([
+    getCurrentUser(),
+    apiGet<ComplaintDetail>(`/complaints/${encodeURIComponent(id)}`),
+  ]);
+  const isComplainant = user.role === "COMPLAINANT";
   const earlier = complaint.revisions.slice(0, -1).reverse();
+  const isOpen = !CLOSED_TO_MESSAGES.includes(complaint.status);
+  const discarded = complaint.status === "DISCARDED" ? complaint.decision : null;
 
   return (
     <article className="flex flex-col gap-5">
@@ -42,40 +55,59 @@ async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["pa
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
         <Badge>{complaint.visibility === "PRIVATE" ? "Private" : "Public"}</Badge>
         {complaint.is_anonymous ? <Badge>Anonymous</Badge> : null}
+        {complaint.is_sensitive ? <Badge>Sensitive</Badge> : null}
         <span>{complaint.category_name}</span>
         {complaint.location ? <span>· {complaint.location}</span> : null}
       </div>
+
+      {discarded ? (
+        <section className="flex flex-col gap-1 rounded-xl bg-subtle px-4 py-3">
+          <h2 className="font-semibold text-ink">Discarded: {DISCARD_REASONS[discarded.reason_code!]}</h2>
+          {discarded.note ? <p className="whitespace-pre-line break-words">{discarded.note}</p> : null}
+        </section>
+      ) : null}
+
       <p className="whitespace-pre-line break-words">{complaint.description}</p>
 
       {complaint.attachments.length > 0 ? (
         <section className="flex flex-col gap-2">
           <h2 className="font-semibold text-ink">Attachments</h2>
-          <ul className="flex flex-col gap-2">
-            {complaint.attachments.map((attachment) => (
-              <li key={attachment.attachment_id} className="flex flex-col gap-2 rounded-xl bg-subtle px-3 py-2">
-                {attachment.kind === "VOICE" ? (
-                  <audio
-                    controls
-                    preload="none"
-                    src={`${base}/${attachment.attachment_id}`}
-                    className="max-w-full"
-                    aria-label="Your voice message"
-                  />
-                ) : null}
-                <a href={`${base}/${attachment.attachment_id}`} className={`${textLink} min-w-0 truncate`}>
-                  {attachment.kind === "VOICE" ? "Voice message" : attachment.file_name}
-                </a>
-                <span className="text-sm text-muted">
-                  {formatBytes(attachment.size_bytes)}
-                  {attachment.duration_seconds !== null ? ` · ${formatSeconds(attachment.duration_seconds)}` : ""}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <AttachmentList complaintId={complaint.complaint_id} attachments={complaint.attachments} />
         </section>
       ) : null}
 
       <dl className={`${card} grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm`}>
+        <dt className="text-muted">Status</dt>
+        <dd>{STATUS_NAMES[complaint.status] ?? complaint.status}</dd>
+        {!isComplainant ? (
+          <>
+            <dt className="text-muted">Filed by</dt>
+            <dd>{complaint.complainant_name ?? "Anonymous"}</dd>
+            <dt className="text-muted">Priority</dt>
+            <dd>{PRIORITY_LABELS[complaint.priority]}</dd>
+          </>
+        ) : null}
+        {complaint.department_name ? (
+          <>
+            <dt className="text-muted">Department</dt>
+            <dd>{complaint.department_name}</dd>
+          </>
+        ) : null}
+        {complaint.responsible_name ? (
+          <>
+            <dt className="text-muted">Responsible</dt>
+            <dd>
+              {complaint.responsible_name}
+              {complaint.responsible_role ? `, ${ROLE_LABELS[complaint.responsible_role]}` : ""}
+            </dd>
+          </>
+        ) : null}
+        {complaint.claimed_by_name ? (
+          <>
+            <dt className="text-muted">Being reviewed by</dt>
+            <dd>{complaint.claimed_by_name}</dd>
+          </>
+        ) : null}
         <dt className="text-muted">Submitted</dt>
         <dd>{formatDateTime(complaint.created_at)}</dd>
         <dt className="text-muted">Receipt hash</dt>
@@ -101,8 +133,18 @@ async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["pa
         </details>
       ) : null}
 
-      {complaint.status === "SUBMITTED" ? (
+      {isComplainant && complaint.status === "SUBMITTED" ? (
         <ComplaintActions complaintId={complaint.complaint_id} publicRef={complaint.public_ref} />
+      ) : null}
+      {user.role === "AUTHORITY" && complaint.visibility === "PUBLIC" ? (
+        <MakePrivate complaintId={complaint.complaint_id} publicRef={complaint.public_ref} />
+      ) : null}
+
+      <Thread complaintId={complaint.complaint_id} messages={complaint.messages} isStaff={!isComplainant} isOpen={isOpen} />
+
+      {/* FR-SUB-11: after review starts the complainant adds, not edits. */}
+      {isComplainant && isOpen && complaint.status !== "SUBMITTED" ? (
+        <Composer complaintId={complaint.complaint_id} amendment />
       ) : null}
     </article>
   );

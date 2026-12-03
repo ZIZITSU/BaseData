@@ -5,13 +5,13 @@ import { Suspense } from "react";
 import { Badge, StatusPill } from "@/components/status-pill";
 import { apiGet, getCurrentUser } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
-import { ROLE_LABELS, type ComplaintSummary } from "@/lib/types";
+import type { ComplaintSummary } from "@/lib/types";
 import { card, primaryButton, textLink } from "@/lib/ui";
 
 import { ComplaintActions } from "./complaints/complaint-actions";
 
 // Home: a complainant's own complaints (S1-05, FR-RPT-01). Other roles are
-// sent to their own console.
+// sent to their own screen: review queue, department dashboard, tasks.
 export default function HomePage() {
   return (
     <Suspense fallback={<p className="text-muted">Loading your complaints…</p>}>
@@ -24,17 +24,9 @@ async function Home() {
   const user = await getCurrentUser();
   if (user.role === "INSTITUTION_ADMIN") redirect("/admin");
   if (user.role === "PLATFORM_OPERATOR") redirect("/platform");
-  if (user.role !== "COMPLAINANT") {
-    return (
-      <section className={`${card} flex flex-col gap-2`}>
-        <h1 className="text-xl font-semibold text-ink">Welcome, {user.full_name}</h1>
-        <p>
-          You are signed in as {ROLE_LABELS[user.role]}. Your work queue arrives in the next release (Sprint
-          2).
-        </p>
-      </section>
-    );
-  }
+  if (user.role === "AUTHORITY") redirect("/review");
+  if (user.role === "MANAGEMENT") redirect("/manage");
+  if (user.role === "WORKER") redirect("/tasks");
 
   const complaints = await apiGet<ComplaintSummary[]>("/complaints/mine");
   return (

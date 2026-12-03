@@ -40,3 +40,23 @@ export async function apiSend<T = null>(
       : { detail: "Something went wrong. Please try again.", field: null, code: null };
   return { ok: false, status: response.status, error };
 }
+
+/** GET JSON from a client component. Never throws. */
+export async function apiRead<T>(path: string): Promise<ApiResult<T>> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1${path}`, { cache: "no-store" });
+  } catch {
+    return { ok: false, status: 0, error: NETWORK_ERROR };
+  }
+  const data = await response.json().catch(() => null);
+  if (response.ok) return { ok: true, status: response.status, data: data as T };
+  return {
+    ok: false,
+    status: response.status,
+    error:
+      data && typeof data.detail === "string"
+        ? { detail: data.detail, field: data.field ?? null, code: data.code ?? null }
+        : { detail: "Something went wrong. Please try again.", field: null, code: null },
+  };
+}

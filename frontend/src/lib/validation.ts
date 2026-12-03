@@ -3,6 +3,9 @@
 
 export type Errors = Record<string, string>;
 
+/** File types accepted on messages, amendments and work notes (no voice). */
+export const FILE_ACCEPT = ".jpg,.jpeg,.png,.webp,.heic,.heif,.mp4,.mov,.pdf";
+
 export function checkUsername(value: string): string | null {
   return /^[a-z0-9_.]{3,30}$/.test(value.trim().toLowerCase())
     ? null

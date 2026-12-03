@@ -59,13 +59,142 @@ export type Revision = {
   edited_at: string;
 };
 
-export type ComplaintDetail = ComplaintSummary & {
+export type Priority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+
+/** One row of v_complaint_overview (backend Overview). */
+export type Overview = {
+  complaint_id: number;
+  public_ref: string;
+  title: string;
   description: string;
   location: string | null;
+  status: string;
+  visibility: "PUBLIC" | "PRIVATE";
+  is_anonymous: boolean;
+  priority: Priority;
+  is_no_capacity: boolean;
   category_id: number;
+  category_name: string;
+  is_sensitive: boolean;
+  department_id: number | null;
+  department_name: string | null;
+  /** null on an anonymous complaint for Management and Workers. */
+  complainant_name: string | null;
+  claimed_by_id: number | null;
+  claimed_by_name: string | null;
+  claim_expires_at: string | null;
+  responsible_user_id: number | null;
+  responsible_name: string | null;
+  responsible_role: Role | null;
+  work_order_id: number | null;
+  assignee_id: number | null;
+  assignee_name: string | null;
+  review_due_at: string | null;
+  resolution_due_at: string | null;
+  upvote_count: number;
+  message_count: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Decision = {
+  decision: "APPROVED" | "DISCARDED";
+  reason_code: DiscardReason | null;
+  note: string | null;
+  decided_at: string;
+};
+
+export type Message = {
+  comment_id: number;
+  thread: "PRIVATE" | "INTERNAL" | "AMENDMENT";
+  body: string;
+  created_at: string;
+  edited_at: string | null;
+  author_name: string | null;
+  author_role: Role | null;
+  is_mine: boolean;
+  can_edit: boolean;
+  attachments: Attachment[];
+};
+
+export type ComplaintDetail = Overview & {
   receipt_hash: string;
   revisions: Revision[];
   attachments: Attachment[];
+  decision: Decision | null;
+  messages: Message[];
+};
+
+export type ReviewDepartment = { department_id: number; name: string; has_manager: boolean };
+
+export type ManageDashboard = {
+  department_name: string;
+  stats: { total: number; pending: number; in_progress: number; resolved: number; breached: number };
+  complaints: Overview[];
+};
+
+export type EligibleWorker = {
+  user_id: number;
+  full_name: string;
+  load: number;
+  last_assigned_at: string | null;
+  is_suggested: boolean;
+  is_current: boolean;
+};
+
+export type WorkOrder = {
+  work_order_id: number;
+  status: "OPEN" | "IN_PROGRESS";
+  task_description: string;
+  priority: Priority;
+  due_at: string | null;
+  assigned_at: string;
+  complaint_id: number;
+  public_ref: string;
+  title: string;
+  location: string | null;
+  complaint_status: string;
+};
+
+export type DiscardReason =
+  | "DUPLICATE"
+  | "INSUFFICIENT_DETAIL"
+  | "OUT_OF_SCOPE"
+  | "NOT_A_COMPLAINT"
+  | "ABUSIVE_OR_FALSE"
+  | "ALREADY_RESOLVED"
+  | "OTHER";
+
+/** SRS 4.5, Table 23. */
+export const DISCARD_REASONS: Record<DiscardReason, string> = {
+  DUPLICATE: "Duplicate of another complaint",
+  INSUFFICIENT_DETAIL: "Not enough detail",
+  OUT_OF_SCOPE: "Outside what the institution handles",
+  NOT_A_COMPLAINT: "Not a complaint",
+  ABUSIVE_OR_FALSE: "Abusive or false",
+  ALREADY_RESOLVED: "Already resolved",
+  OTHER: "Other",
+};
+
+export const PRIORITY_LABELS: Record<Priority, string> = {
+  LOW: "Low",
+  MEDIUM: "Medium",
+  HIGH: "High",
+  URGENT: "Urgent",
+};
+
+/** Precise status names for staff screens (ui-guidelines: same colours as the pills). */
+export const STATUS_NAMES: Record<string, string> = {
+  SUBMITTED: "Waiting for review",
+  UNDER_REVIEW: "Under review",
+  APPROVED: "Approved",
+  ASSIGNED: "Assigned",
+  IN_PROGRESS: "In progress",
+  AWAITING_VERIFICATION: "Awaiting verification",
+  RESOLVED: "Resolved",
+  CLOSED: "Closed",
+  DISCARDED: "Discarded",
+  WITHDRAWN: "Withdrawn",
 };
 
 export type Department = {
