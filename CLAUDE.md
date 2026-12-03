@@ -65,9 +65,9 @@ also `make reset-db && make test-db`.
 |---|---|
 | `db/migrations/` | Numbered schema migrations (the 14 tables are 0001–0009) |
 | `db/tests/` | pgTAP tests; each file is one rolled-back transaction |
-| `db/seeds/` | Dev data (IUT institution, departments, categories, SLA) |
+| `db/seeds/` | Dev data (IUT institution, departments, categories, SLA, one account per role) |
 | `backend/app/api/v1/` | FastAPI routers, one module per feature area |
-| `backend/app/db.py` | Connection pool and `get_conn` dependency |
+| `backend/app/db.py` | Connection pool and the `Conn` dependency |
 | `frontend/src/app/` | Next.js App Router routes |
 | `frontend/src/app/globals.css` | Design tokens (`@theme`) |
 | `docs/` | All project documentation (index in `README.md`) |
@@ -80,7 +80,10 @@ also `make reset-db && make test-db`.
   named constraints `ck_/uq_/fk_<table>_<what>`, triggers `trg_*`,
   `timestamptz` in UTC. Cite SRS IDs in comments (`-- BR-03: ...`).
 - Python 3.12, ruff, type hints, Pydantic models, sync `def` endpoints with
-  `conn: Annotated[Connection, Depends(get_conn)]`.
+  `conn: Conn` (commits before the response) and `user: User` (signed-in
+  user, request context set in the database). Database errors become HTTP
+  responses in `app/errors.py`; raise with an explicit SQLSTATE
+  (`docs/database.md`, "Error codes").
 - TypeScript strict, server components by default, Tailwind with design
   tokens (no raw hex), files `kebab-case.tsx`.
 - **Next.js 16 differs from your training data.** Before using a framework

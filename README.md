@@ -26,10 +26,22 @@ make up                   # build and start everything
 |---|---|
 | Web app | http://localhost:3000 |
 | API docs (Swagger) | http://localhost:8000/docs |
+| Emails sent by the app (Mailpit) | http://localhost:8025 |
 | PostgreSQL | `localhost:5433`, user/password/db `clearissue` (`make psql`) |
 
-The home page says "API connected. Database schema at 0009_…" when all three
-layers are up.
+Sign in with a development account, all with the password `Dev-pass-2026`:
+
+| Username | Role |
+|---|---|
+| `student` | Complainant |
+| `authority` | Complaint Authority (sensitive reviewer) |
+| `facilities` | Management, Facilities and Maintenance |
+| `electrician` | Worker, Facilities and Maintenance |
+| `admin` | Institution Admin of IUT |
+| `operator` | Platform Operator |
+
+Or sign up with any `@iut-dhaka.edu` address: the verification code arrives
+in Mailpit, not a real inbox.
 
 The api and web containers run under your own user ID, so files they write
 into `backend/` and `frontend/` belong to you. `make` sets this for you; if
@@ -39,7 +51,7 @@ you run `docker compose` directly and your user ID is not 1000, first run
 older root-owned files: delete them once with `sudo rm -rf` on those paths. `make help` lists every command; the main ones:
 
 ```bash
-make test        # pgTAP database tests + pytest API tests
+make test        # pgTAP database tests + pytest API tests (on a separate test database)
 make lint        # ruff, eslint, tsc
 make migrate     # apply new migrations
 make reset-db    # wipe the database and rebuild from migrations + seeds

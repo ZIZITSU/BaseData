@@ -70,9 +70,10 @@ $$;
   Config: `backend/pyproject.toml`.
 - Type hints on every function signature. Pydantic models for every request
   and response body.
-- Endpoints are `def` (sync), get the connection through
-  `conn: Annotated[Connection, Depends(get_conn)]`, and run **parameterised**
-  SQL only:
+- Endpoints are `def` (sync), get the connection through `conn: Conn` and
+  the signed-in user through `user: User` (`app/db.py`, `app/session.py`;
+  never `Depends(get_conn)` directly, see architecture decision 11), and run
+  **parameterised** SQL only:
   `conn.execute("CALL review_complaint(%s, %s, %s)", (cid, uid, decision))`.
   Never build SQL with f-strings or `+` (SQL injection).
 - No business rules in Python. If you find yourself writing an `if` that

@@ -14,15 +14,18 @@ tables or keys, and commit the result with the migration.
 ## Contents
 
 1. [Conventions](#conventions)
-2. [The 14 tables](#the-14-tables)
+2. [The 14 tables](#the-14-tables) (and the tables added since)
 3. [Design decisions](#design-decisions)
-4. [Rules: where each one is enforced](#rules-where-each-one-is-enforced)
-5. [Routine roadmap](#routine-roadmap)
-6. [Tables still to add](#tables-still-to-add)
-7. [Working with migrations](#working-with-migrations)
-8. [Testing with pgTAP](#testing-with-pgtap)
-9. [Seed data](#seed-data)
-10. [Reference formats](#reference-formats)
+4. [Roles, row-level security and the request context](#roles-row-level-security-and-the-request-context)
+5. [Error codes](#error-codes)
+6. [Rules: where each one is enforced](#rules-where-each-one-is-enforced)
+7. [Routines built so far](#routines-built-so-far)
+8. [Routine roadmap](#routine-roadmap)
+9. [Tables still to add](#tables-still-to-add)
+10. [Working with migrations](#working-with-migrations)
+11. [Testing with pgTAP](#testing-with-pgtap)
+12. [Seed data](#seed-data)
+13. [Reference formats](#reference-formats)
 
 ## Conventions
 
@@ -63,6 +66,19 @@ error message (SRS 8.1.4), so keep names stable once merged.
 | `action_log` | entity | `log_id` | Append-only, hash-chained event log. |
 
 Plus `schema_migrations`, the bookkeeping table of `db/migrate.sh`.
+
+Added in Sprint 1 (the SRS names them in 6.2.4 and FR-AUTH):
+
+| Table | Migration | Purpose |
+|---|---|---|
+| `user_session` | 0010 | One row per signed-in browser: SHA-256 of the cookie token, expiry, last seen, revoked. |
+| `email_otp` | 0010 | 6-digit sign-up codes (hashed), expiry and attempt count (FR-AUTH-03). |
+| `account_token` | 0010 | Password-reset and invitation links (hashed), with purpose and expiry. |
+| `attachment` | 0011 | A file of a complaint: kind, type, size, length, random storage name, SHA-256. |
+
+`app_user` also got `failed_sign_in_count` and `locked_until` (FR-AUTH-05).
+The three sign-in tables have no `institution_id`: they belong to a user,
+and the API role cannot read them at all (below).
 
 Column-level detail lives in the migrations (`db/migrations/`), which are
 commented, and in SRS section 6.2.
@@ -105,6 +121,74 @@ These are deliberate; change them only with the team's agreement.
 12. **`review_due_at` and `resolution_due_at` are nullable for now.**
     `compute_due_at` (S3-02) fills them.
 
+## Roles, row-level security and the request context
+
+Two database roles with different privileges (course requirement, S1-03):
+
+| Role | Used by | Can |
+|---|---|---|
+| `clearissue` | migrations, seeds, tests | everything (owner) |
+| `clearissue_app` | the API (`DATABASE_URL`) | `SELECT/INSERT/UPDATE` on domain tables; `DELETE` only on `worker_skill`; `SELECT/INSERT` on `action_log`; nothing on `user_session`, `email_otp`, `account_token` |
+
+`clearissue_app` is created by `0012_access_control` without a password;
+`db/migrate.sh` sets its password from `APP_DB_PASSWORD`, so no secret is
+ever in a migration.
+
+**Request context.** Every API request starts with
+`start_request(token_hash)`. It checks the session (not revoked, not
+expired, staff idle under 30 minutes, account active, institution active),
+updates `last_seen_at` and stores the user in transaction-local settings
+(`set_config(..., true)`):
+
+| Setting | Read with |
+|---|---|
+| `app.user_id` | `app_user_id()` |
+| `app.institution_id` | `app_institution_id()` |
+| `app.role` | `app_role()` |
+
+**Row-level security** is enabled on every table with `institution_id`
+(`0001_schema_test` checks that). Policies compare `institution_id` with
+`app_institution_id()`, so a query can never return another institution's
+rows, even with a bug in the API (NFR-SEC-08). In addition:
+
+- a complainant sees only their own complaints (and their revisions,
+  attachments and log entries) and only their own `app_user` row;
+- the Platform Operator sees all institutions but no complaint content
+  (FR-TEN-03);
+- with no request context, nothing is visible;
+- `action_log` rows can only be inserted in your own name.
+
+Staff of an institution can read all its complaints at the row level for
+now; the finer privacy rules (private, anonymous) are S3-05.
+
+**Role checks.** `require_role('INSTITUTION_ADMIN', ...)` raises `42501`
+unless the caller has one of the roles. Every routine that changes something
+calls it (or `lock_own_complaint`, which checks ownership). The API logs a
+refused request as `ACCESS_DENIED` (NFR-SEC-05).
+
+**SECURITY DEFINER routines.** Sign-in routines must read the auth tables,
+and `next_public_ref` must count complaints the caller cannot see; they run
+with the owner's rights. Each sets `search_path = public, pg_temp`, and
+`EXECUTE` is revoked from `PUBLIC` and granted to `clearissue_app` only
+(`0001_schema_test` checks both).
+
+## Error codes
+
+Routines raise errors with an explicit SQLSTATE and a message that can be
+shown to the user as is. The API (`backend/app/errors.py`) maps them:
+
+| SQLSTATE | Meaning | HTTP | Extra |
+|---|---|---|---|
+| `22023` | an input is invalid | 422 | `COLUMN` names the form field |
+| `28000` | cannot sign in | 401 | `HINT` is `LOCKED`, `VERIFY_EMAIL`, `INACTIVE` or `INSTITUTION_SUSPENDED` |
+| `54000` | rate limit reached | 429 | |
+| `42501` | not allowed | 403 | logged as `ACCESS_DENIED` |
+| `P0002` | not found (or not visible) | 404 | |
+| `55000` | not possible in the current state | 409 | |
+| `23505`/`23514` | a named constraint | 422 | mapped by constraint name in `CONSTRAINT_MESSAGES` |
+
+Anything else is a bug and returns 500.
+
 ## Rules: where each one is enforced
 
 Single-row rules are already `CHECK` constraints (each one tested by name
@@ -123,11 +207,21 @@ triggers, functions or procedures, owned by the backlog item listed.
 | At most one live work order per complaint (FR-ASG-06) | `uq_work_order_one_active` | done |
 | Escalation level 0–2 (4.4) | `ck_complaint_escalation_level` | done |
 | References stay inside one institution (NFR-SEC-08) | composite foreign keys | done |
-| `worker_skill.user_id` is a WORKER | trigger or procedure | S1-01 |
-| Email domain is allowed for the institution (FR-AUTH-02) | sign-up procedure | S1-02 |
-| Tenant isolation on reads (NFR-SEC-08) | row-level security policies, DB roles | S1-03 |
-| Sensitive category forces PRIVATE (FR-SUB-04, BR-06) | `trg_new_complaint` | S1-05 |
-| Edits only while SUBMITTED, kept as revisions (BR-02) | `submit_complaint` / edit procedure | S1-05 |
+| `worker_skill.user_id` is a WORKER | `trg_worker_skill_role`, `trg_app_user_role_skills` | done (S1-01) |
+| Sub-categories only one level deep; default department active (FR-TEN-05) | `check_category_links` | done (S1-01) |
+| Staff only by invitation; complainants never promoted (FR-AUTH-07) | `invite_staff`, `update_staff` | done (S1-01) |
+| An admin cannot demote or deactivate themselves | `update_staff`, `deactivate_user` | done (S1-01) |
+| Every configuration change logged with old and new values (FR-TEN-11) | `log_config_change` | done (S1-01) |
+| Email domain is allowed for the institution (FR-AUTH-02) | `register_complainant` | done (S1-02) |
+| Code: 10 min, 5 attempts, 60 s between, 5 per hour (FR-AUTH-03) | `issue_email_otp`, `verify_email_otp` | done (S1-02) |
+| Lock for 15 min after 5 failed sign-ins (FR-AUTH-05) | `record_failed_sign_in`, `create_session` | done (S1-02) |
+| Session lengths; staff idle 30 min (NFR-SEC-04) | `create_session`, `start_request` | done (S1-02) |
+| An ACTIVE account has a password | `ck_app_user_password_when_active` (narrowed in 0014) | done |
+| Tenant isolation on reads (NFR-SEC-08) | row-level security policies, DB roles | done (S1-03) |
+| Up to 5 files, one voice message; type, size and length limits (8.1.4) | `trg_attachment_limit`, `ck_attachment_*` | done (S1-04) |
+| Sensitive category forces PRIVATE (FR-SUB-04, BR-06) | `trg_new_complaint` | done (S1-05) |
+| Edits only while SUBMITTED, kept as revisions (BR-02) | `edit_complaint`, `lock_own_complaint` | done (S1-05) |
+| At most 10 complaints in 24 hours (FR-SUB-13) | `submit_complaint` | done (S1-05) |
 | Sensitive complaints only to designated reviewers (FR-REV-07) | review procedure | S2-02 |
 | One responsible user from APPROVED on (BR-08) | `assign_work_order`, `review_complaint` | S2-03 |
 | No reviewing/assigning your own complaint (BR-11) | `review_complaint`, `assign_work_order` | S2-01, S2-03 |
@@ -136,6 +230,35 @@ triggers, functions or procedures, owned by the backlog item listed.
 | SLA deadlines and escalation (4.4) | `compute_due_at`, `sla_used_pct`, `escalate_overdue` | S3-02 |
 | Log is append-only and hash-chained (FR-AUD-02/03) | `trg_log_locked`, `trg_log_hash`, `trg_audit` | S3-03 |
 | Upvote once, not your own, public only (FR-PUB-04) | trigger; `trg_upvote_count` keeps `upvote_count` | S4-01 |
+
+## Routines built so far
+
+Every one has pgTAP tests (`db/tests/0006`–`0009`).
+
+| Routine | Kind | Does | Item |
+|---|---|---|---|
+| `app_user_id`, `app_institution_id`, `app_role` | functions | The request context | S1-03 |
+| `require_role` | function | Raise 42501 unless the caller has a listed role | S1-03 |
+| `log_action` | function | Append an `action_log` row for the caller | S1-03 |
+| `start_request` | function (definer) | Check a session, set the request context | S1-02 |
+| `list_institutions` | function (definer) | Active institutions for the sign-up form | S1-02 |
+| `register_complainant` | function (definer) | Pending complainant account (domain, consent) | S1-02 |
+| `issue_email_otp`, `verify_email_otp` | functions (definer) | Sign-up codes | S1-02 |
+| `find_sign_in_account`, `record_failed_sign_in`, `create_session` | functions (definer) | Sign-in and lockout | S1-02 |
+| `end_session`, `end_all_sessions` | functions (definer) | Sign out, sign out of all devices | S1-02 |
+| `request_password_reset`, `issue_invitation`, `describe_account_token`, `redeem_account_token` | functions (definer) | Emailed links | S1-02, S1-01 |
+| `create_institution` | function (definer) | Institution, domains and first Admin | S1-01 |
+| `create_department`, `update_department` | functions | Departments | S1-01 |
+| `create_category`, `update_category`, `check_category_links` | functions | Categories (with default SLA rows) | S1-01 |
+| `invite_staff`, `update_staff`, `set_worker_skills`, `check_staff_fields`, `deactivate_user` | functions | Staff accounts | S1-01 |
+| `log_config_change` | function | CONFIG_CHANGED entry with old and new values | S1-01 |
+| `trg_worker_skill_role`, `trg_app_user_role_skills` | BEFORE triggers | Skills only for workers | S1-01 |
+| `submit_complaint` | procedure | Store, revision 1, readable ID, receipt hash, log | S1-05 |
+| `edit_complaint`, `withdraw_complaint`, `lock_own_complaint` | procedures, function | Change own complaint before review | S1-05 |
+| `next_public_ref` | function (definer) | Next `IUT-2026-000123` per institution and year | S1-05 |
+| `check_complaint_fields` | function | Field rules with form messages | S1-05 |
+| `trg_new_complaint` | BEFORE trigger | Sensitive → private | S1-05 |
+| `add_attachment`, `trg_attachment_limit` | function, BEFORE trigger | Attachments and their count limits | S1-04 |
 
 ## Routine roadmap
 
@@ -181,8 +304,6 @@ as a new migration with the item that first needs it:
 
 | Table | SRS | Item |
 |---|---|---|
-| session / OTP / password-reset tokens | FR-AUTH-03/05/06 | S1-02 |
-| `attachment` | 6.2.4 | S1-04 |
 | `notification` | 6.2.4 | S3-04 |
 | `emergency_contact` | 6.2.4 | S4-03 |
 | `ai_classification` | 6.2.4 | S4-04 |
@@ -209,11 +330,20 @@ as a new migration with the item that first needs it:
   … `SELECT * FROM finish(); ROLLBACK;`. Everything is rolled back, so tests
   can insert freely and never depend on each other.
 - Shared fixtures: start a test with `\ir fixtures.psql`. It creates two
-  institutions (TUA, TUB) with users, categories and one complaint, plus
-  lookup helpers (`pg_temp.inst('TUA')`, `pg_temp.usr('student_a')`,
-  `pg_temp.cat(...)`, `pg_temp.dept(...)`, `pg_temp.cmp(...)`). Do not rely
-  on seed data: CI's database is seeded, but tests must not break when seeds
-  change.
+  institutions (TUA, TUB) with users of every role, categories and one
+  complaint, plus lookup helpers (`pg_temp.inst('TUA')`,
+  `pg_temp.usr('student_a')`, `pg_temp.cat(...)`, `pg_temp.dept(...)`,
+  `pg_temp.cmp(...)`). Do not rely on seed data: CI's database is seeded,
+  but tests must not break when seeds change.
+- **Run as the API does.** Tests run as the owner, which bypasses row-level
+  security. To test a routine as a signed-in user, use
+  `pg_temp.exec_as('student_a', <sql>)` or
+  `pg_temp.value_as('reviewer_a', <query>)` (first column of the first row,
+  as text). They switch to `clearissue_app` with that user's request context.
+  Build the SQL with `format()` so ids are looked up before the switch:
+  `SELECT pg_temp.exec_as('student_a', format('CALL withdraw_complaint(%s)', pg_temp.cmp('TUA-2026-000001')));`
+- A function called in `WHERE` or `BETWEEN` may run more than once. Put a
+  call with side effects in a subquery or a temp table first.
 - Name the constraint you expect:
   `throws_like($$...$$, '%"ck_complaint_title"%', '...')`. A bare SQLSTATE
   (`23514`) also passes when some *other* check fails, so the test proves
@@ -234,10 +364,11 @@ as a new migration with the item that first needs it:
 
 `db/seeds/*.sql` runs after migrations (`make seed`, automatic on `make up`).
 `0001_iut_config.sql` creates the IUT pilot institution, its departments,
-the default categories (SRS 4.5) and the default SLA table (SRS 4.4). Seeds
-must be safe to run twice (`ON CONFLICT DO NOTHING`). Users are seeded from
-S1-02 on, once the API can hash passwords; the 50k-row performance dataset
-belongs to TH-03.
+the default categories (SRS 4.5) and the default SLA table (SRS 4.4). `0002_dev_users.sql` adds one active account per role (usernames
+`operator`, `admin`, `authority`, `facilities`, `electrician`, `student`), all
+with the password `Dev-pass-2026` (Argon2id hash in the file). Seeds
+must be safe to run twice (`ON CONFLICT DO NOTHING`). The 50k-row
+performance dataset belongs to TH-03.
 
 ## Reference formats
 

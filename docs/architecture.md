@@ -52,11 +52,46 @@ psycopg keeps that SQL visible.
 2. Next.js rewrites `/api/*` to FastAPI (`next.config.ts`). Cookies therefore
    stay first-party, which secure session cookies need (NFR-SEC-04, S1-03).
    Server components may also call FastAPI directly at `API_INTERNAL_URL`.
-3. FastAPI gets a pooled connection (`app/db.py: get_conn`); the request runs
-   in one transaction that commits on success and rolls back on error.
-4. From S1-03 on, the API sets the current user and institution on the
-   connection (e.g. `SET LOCAL app.user_id = ...`) so row-level security
-   policies and `trg_audit` know who is acting.
+3. FastAPI gets a pooled connection (`conn: Conn` from `app/db.py`); the
+   request runs in one transaction that commits on success and rolls back on
+   error, **before** the response is sent.
+4. If the endpoint needs a user (`user: User` from `app/session.py`), the
+   API calls `start_request()` with the hash of the session cookie. The
+   database checks the session and stores the user, institution and role for
+   this transaction, so row-level security, `require_role` and `log_action`
+   know who is acting ([database.md](database.md#roles-row-level-security-and-the-request-context)).
+5. The endpoint calls a routine. A database error comes back as JSON
+   `{"detail", "field", "code"}` with the HTTP status from the SQLSTATE
+   (`app/errors.py`, [database.md](database.md#error-codes)).
+
+## Accounts and sessions (S1-02, S1-03)
+
+- Passwords: Argon2id (`app/security.py`). The database never sees a
+  password, so the password rule (8–128 characters, a letter and a digit,
+  not a common password) is checked in the API.
+- Sessions: a random 256-bit token in the `clearissue_session` cookie
+  (HttpOnly, Secure, SameSite=Lax, Path=/). The database stores only its
+  SHA-256. Complainants: 24 hours, or 7 days with "keep me signed in";
+  staff: at most 12 hours and 30 minutes idle.
+- Codes and links: sign-up codes, reset links (30 minutes) and invitation
+  links (7 days) are emailed; only hashes are stored. Answers to "resend
+  code" and "forgot password" are the same whether or not the email has an
+  account.
+- Email: SMTP. In development every email goes to Mailpit
+  (http://localhost:8025); in tests to `app.email.outbox`.
+- CSRF: the cookie is SameSite=Lax, so browsers do not send it with a POST
+  or PUT from another site, and no GET endpoint changes anything.
+
+## Attachments (S1-04)
+
+`app/files.py` reads each file's type from its first bytes, re-encodes
+images without metadata (EXIF and GPS gone; HEIC becomes JPEG), copies
+videos and voice messages through ffmpeg without metadata and measures their
+length with ffprobe. Files are stored under random names in `UPLOAD_DIR`
+(a docker volume); the `attachment` row holds the name, type, size, length
+and SHA-256. If anything in the request fails, the saved files are removed
+and the transaction is rolled back. Malware scanning (NFR-SEC-07) is not
+done yet: every file is recorded as `NOT_SCANNED` (TH-03).
 
 ## Repository layout
 
@@ -77,13 +112,20 @@ psycopg keeps that SQL visible.
 │   ├── app/
 │   │   ├── main.py           FastAPI app, mounts /api/v1
 │   │   ├── config.py         settings from environment
-│   │   ├── db.py             connection pool, get_conn dependency
+│   │   ├── db.py             connection pool, `Conn` dependency
+│   │   ├── session.py        `User` dependency: who is asking (start_request)
+│   │   ├── errors.py         database errors -> HTTP responses
+│   │   ├── security.py       Argon2id, tokens, password rule
+│   │   ├── email.py          SMTP (Mailpit in dev, outbox in tests)
+│   │   ├── files.py          upload checks, metadata removal
 │   │   └── api/v1/           one module per feature area (routers)
 │   └── tests/                pytest
 ├── frontend/
 │   └── src/
 │       ├── app/              routes (App Router)
-│       └── components/       shared components
+│       ├── components/       shared components
+│       ├── lib/              API helpers, types, validation, formatting
+│       └── proxy.ts          sends signed-out visitors to /sign-in
 ├── docs/                     everything a new developer needs (start at README)
 └── scripts/                  ER diagram, wireframe rendering, GitHub board setup
 ```
@@ -123,3 +165,20 @@ the bottom with the date.
 8. **2026-12-02 · The 14 tables first, the rest later.** Attachments,
    notifications, emergency contacts, AI suggestions and auth tokens are added
    by the items that need them ([database.md](database.md#tables-still-to-add)).
+9. **2026-12-03 · The API logs in as `clearissue_app`.** A second database
+   role without DELETE and under row-level security, so a bug in the API
+   cannot cross institutions or erase history.
+10. **2026-12-03 · Opaque session tokens, not JWTs.** A session row can be
+    revoked at once (sign out everywhere, deactivation, password reset); a
+    JWT stays valid until it expires.
+11. **2026-12-03 · Commit before the response (`Depends(get_conn,
+    scope="function")`).** With FastAPI's default the commit runs after the
+    response is sent, and the browser's next request could miss what the
+    last one wrote (found in testing: sign-in followed at once by a page
+    load).
+12. **2026-12-03 · The browser posts forms straight to the API.** Client
+    components `fetch('/api/v1/...')` rather than using Next.js server
+    actions: the rules and error messages already live behind the API, and
+    uploads of up to 50 MB would hit server-action body limits. The Next.js
+    proxy skips `/api` for the same reason (proxy buffers bodies up to
+    10 MB).
