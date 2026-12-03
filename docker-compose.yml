@@ -59,6 +59,11 @@ services:
       SMTP_HOST: mail
       SMTP_PORT: "1025"
       UPLOAD_DIR: /data/uploads
+      # Development serves plain http. Chrome accepts a Secure cookie on
+      # http://localhost, Safari does not (sign-in "works" but you stay on the
+      # sign-in page), so the session cookie is not Secure here. Production
+      # (FD-01, HTTPS) keeps the default, true.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       # `make test-api` runs pytest against a separate, freshly migrated database.
       TEST_DATABASE_URL: postgresql://clearissue_app:${APP_DB_PASSWORD:-clearissue_app}@db:5432/clearissue_test
       TEST_OWNER_DATABASE_URL: postgresql://${POSTGRES_USER:-clearissue}:${POSTGRES_PASSWORD:-clearissue}@db:5432/clearissue_test

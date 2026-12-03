@@ -18,6 +18,8 @@ os.environ["DATABASE_URL"] = os.environ.get(
     "TEST_DATABASE_URL", "postgresql://clearissue_app:clearissue_app@localhost:5433/clearissue_test"
 )
 os.environ["SMTP_HOST"] = ""
+# Test the production cookie (Secure), whatever the development stack uses.
+os.environ["COOKIE_SECURE"] = "true"
 os.environ["UPLOAD_DIR"] = tempfile.mkdtemp(prefix="clearissue-uploads-")
 OWNER_URL = os.environ.get(
     "TEST_OWNER_DATABASE_URL", "postgresql://clearissue:clearissue@localhost:5433/clearissue_test"
