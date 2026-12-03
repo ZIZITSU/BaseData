@@ -7,6 +7,7 @@ requires-python = ">=3.12"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+cache-dir = "/tmp/ruff-cache"
 
 [tool.ruff.lint]
 # E/F: errors, I: import order, B: bug-prone patterns, UP: modern syntax,
@@ -15,4 +16,8 @@ select = ["E", "F", "I", "B", "UP", "N", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# `app` and the shared tests/helpers.py are importable from every test.
+pythonpath = [".", "tests"]
 addopts = "-q"
+# Outside the mounted source folder, which may not be writable in the container.
+cache_dir = "/tmp/pytest-cache"

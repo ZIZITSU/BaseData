@@ -1,12 +1,9 @@
 """Health check: confirms the API is up and can reach the database."""
 
-from typing import Annotated
-
-from fastapi import APIRouter, Depends
-from psycopg import Connection
+from fastapi import APIRouter
 from pydantic import BaseModel
 
-from app.db import get_conn
+from app.db import Conn
 
 router = APIRouter(tags=["health"])
 
@@ -17,6 +14,6 @@ class Health(BaseModel):
 
 
 @router.get("/health")
-def health(conn: Annotated[Connection, Depends(get_conn)]) -> Health:
+def health(conn: Conn) -> Health:
     row = conn.execute("SELECT max(version) AS version FROM schema_migrations").fetchone()
     return Health(status="ok", schema_version=row["version"])

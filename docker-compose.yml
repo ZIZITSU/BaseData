@@ -3,6 +3,7 @@
 #   migrate  one-shot: applies migrations and dev seeds, then exits
 #   api      FastAPI with auto-reload        localhost:8000  (docs at /docs)
 #   web      Next.js dev server              localhost:3000
+#   mail     Mailpit: catches every email    localhost:8025 (inbox in the browser)
 # Settings come from .env (copy .env.example). Defaults below work as-is.
 name: clearissue
 
@@ -14,6 +15,8 @@ x-db-env: &db-env
   PGDATABASE: ${POSTGRES_DB:-clearissue}
   PGUSER: ${POSTGRES_USER:-clearissue}
   PGPASSWORD: ${POSTGRES_PASSWORD:-clearissue}
+  # Password of clearissue_app, the API's own database login (0012).
+  APP_DB_PASSWORD: ${APP_DB_PASSWORD:-clearissue_app}
 
 services:
   db:
@@ -49,16 +52,32 @@ services:
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     environment:
       HOME: /tmp
-      DATABASE_URL: postgresql://${POSTGRES_USER:-clearissue}:${POSTGRES_PASSWORD:-clearissue}@db:5432/${POSTGRES_DB:-clearissue}
+      # The API logs in as clearissue_app: no DELETE, row-level security on.
+      DATABASE_URL: postgresql://clearissue_app:${APP_DB_PASSWORD:-clearissue_app}@db:5432/${POSTGRES_DB:-clearissue}
       APP_ENV: development
+      WEB_BASE_URL: http://localhost:${WEB_PORT:-3000}
+      SMTP_HOST: mail
+      SMTP_PORT: "1025"
+      UPLOAD_DIR: /data/uploads
+      # `make test-api` runs pytest against a separate, freshly migrated database.
+      TEST_DATABASE_URL: postgresql://clearissue_app:${APP_DB_PASSWORD:-clearissue_app}@db:5432/clearissue_test
+      TEST_OWNER_DATABASE_URL: postgresql://${POSTGRES_USER:-clearissue}:${POSTGRES_PASSWORD:-clearissue}@db:5432/clearissue_test
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:
       - ./backend:/app
+      - uploads:/data/uploads
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     depends_on:
       migrate:
         condition: service_completed_successfully
+      mail:
+        condition: service_started
+
+  mail:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "${MAIL_UI_PORT:-8025}:8025"
 
   web:
     build: ./frontend
@@ -80,3 +99,4 @@ services:
 
 volumes:
   db-data:
+  uploads:

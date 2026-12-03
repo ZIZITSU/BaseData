@@ -7,6 +7,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
+# ffmpeg/ffprobe: measure video and voice length, remove their metadata.
+# postgresql-client: `make test-api` creates and migrates the test database.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg postgresql-client \
+ && rm -rf /var/lib/apt/lists/*
+
+# Uploaded files (a named volume in docker-compose). Writable by the host
+# user the container runs as.
+RUN mkdir -p /data/uploads && chmod 1777 /data/uploads
+
 WORKDIR /app
 COPY requirements.txt requirements-dev.txt ./
 RUN pip install -r requirements-dev.txt

@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app import errors
 from app.api.v1 import router as v1_router
 from app.db import pool
 
@@ -17,4 +18,5 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="ClearIssue API", version="0.1.0", lifespan=lifespan)
+errors.register(app)
 app.include_router(v1_router, prefix="/api/v1")

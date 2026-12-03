@@ -43,7 +43,11 @@ test: test-db test-api ## Run all tests
 test-db: ## Run the pgTAP tests in db/tests
 	$(DB) pg_prove --failures --ext .sql -r /db/tests/
 
-test-api: ## Run the API tests (pytest)
+test-api: ## Run the API tests (pytest) on a fresh test database
+	@# A separate database, so the tests never touch your dev data.
+	$(DB) dropdb --if-exists --force clearissue_test
+	$(DB) createdb clearissue_test
+	$(DB) env PGDATABASE=clearissue_test /db/migrate.sh > /dev/null
 	$(COMPOSE) exec -T api pytest
 
 lint: lint-api lint-web ## Run all linters

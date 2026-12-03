@@ -6,8 +6,21 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    database_url: str = "postgresql://clearissue:clearissue@localhost:5433/clearissue"
+    # The API logs in as clearissue_app: no DELETE, row-level security applies.
+    database_url: str = "postgresql://clearissue_app:clearissue_app@localhost:5433/clearissue"
     app_env: str = "development"
+    # Where the web app runs; emailed links point here.
+    web_base_url: str = "http://localhost:3000"
+    # Outgoing email. Empty host: emails are kept in memory (app.email.outbox),
+    # which the tests read. In docker compose they go to Mailpit.
+    smtp_host: str = ""
+    smtp_port: int = 1025
+    mail_from: str = "ClearIssue <no-reply@clearissue.local>"
+    # Uploaded attachments (a docker volume in development).
+    upload_dir: str = "/data/uploads"
+    # Session cookies are Secure (HTTPS only). Browsers treat http://localhost
+    # as secure, so this works in development too.
+    cookie_secure: bool = True
 
 
 @lru_cache
