@@ -1,15 +1,20 @@
--- Schema structure: the 14 tables, their keys and the enum types exist.
+-- Schema structure: the 14 tables, their keys and the enum types exist,
+-- and schema-wide invariants that every later migration must keep.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
 
-SELECT plan(45);
+SELECT plan(58);
 
 SELECT tables_are('public', ARRAY[
   'schema_migrations',
+  -- The 14 course tables (S0-02).
   'institution', 'institution_domain', 'department', 'app_user', 'category',
   'sla_policy', 'worker_skill', 'complaint', 'complaint_revision', 'comment',
-  'upvote', 'review_decision', 'work_order', 'action_log'
-], 'exactly the 14 domain tables plus schema_migrations exist');
+  'upvote', 'review_decision', 'work_order', 'action_log',
+  -- Added by later items (docs/database.md, "Tables still to add").
+  'user_session', 'email_otp', 'account_token',   -- S1-02
+  'attachment'                                    -- S1-04
+], 'the 14 domain tables, the tables added since, and schema_migrations exist');
 
 -- Primary keys (weak entities and M:N links have composite keys).
 SELECT col_is_pk('institution',        'institution_id');
@@ -26,6 +31,10 @@ SELECT col_is_pk('upvote',             ARRAY['complaint_id', 'user_id']);
 SELECT col_is_pk('review_decision',    'review_id');
 SELECT col_is_pk('work_order',         'work_order_id');
 SELECT col_is_pk('action_log',         'log_id');
+SELECT col_is_pk('user_session',       'session_id');
+SELECT col_is_pk('email_otp',          'otp_id');
+SELECT col_is_pk('account_token',      'token_id');
+SELECT col_is_pk('attachment',         'attachment_id');
 
 -- Every tenant-owned table carries a NOT NULL institution_id
 -- (app_user is the exception: the Platform Operator has none).
@@ -33,7 +42,7 @@ SELECT col_not_null(t, 'institution_id', t || '.institution_id is NOT NULL')
 FROM unnest(ARRAY[
   'institution_domain', 'department', 'category', 'sla_policy', 'worker_skill',
   'complaint', 'complaint_revision', 'comment', 'upvote', 'review_decision',
-  'work_order', 'action_log'
+  'work_order', 'action_log', 'attachment'
 ]) AS t;
 
 -- Tenant-safe foreign keys.
@@ -45,7 +54,13 @@ SELECT fk_ok('complaint', ARRAY['institution_id', 'complainant_id'],
 -- Tables that reference institution directly (the rest reach it through a
 -- composite key to their parent).
 SELECT fk_ok(t, 'institution_id', 'institution', 'institution_id')
-FROM unnest(ARRAY['institution_domain', 'department', 'category', 'app_user', 'complaint', 'action_log']) AS t;
+FROM unnest(ARRAY['institution_domain', 'department', 'category', 'app_user', 'complaint', 'action_log',
+                   'attachment']) AS t;
+
+-- Sessions, codes and links belong to a user (who may be the Platform
+-- Operator, so these tables have no institution_id).
+SELECT fk_ok(t, 'user_id', 'app_user', 'user_id')
+FROM unnest(ARRAY['user_session', 'email_otp', 'account_token']) AS t;
 
 -- Status values match the SRS state machine (section 4.2).
 SELECT enum_has_labels('complaint_status', ARRAY[
@@ -78,6 +93,36 @@ SELECT is_empty($$
   WHERE connamespace = 'public'::regnamespace
     AND ((contype = 'c' AND conname NOT LIKE 'ck\_%') OR (contype = 'u' AND conname NOT LIKE 'uq\_%'))
 $$, 'CHECK constraints are named ck_*, UNIQUE constraints uq_*');
+
+-- NFR-SEC-08: every table with an institution_id has row-level security.
+SELECT is_empty($$
+  SELECT c.relname
+  FROM pg_class c
+  JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'institution_id' AND NOT a.attisdropped
+  WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND NOT c.relrowsecurity
+$$, 'every table with institution_id has row-level security enabled');
+
+-- The API role never reads the auth tables directly (only via 0013 routines).
+SELECT is_empty($$
+  SELECT t FROM unnest(ARRAY['user_session', 'email_otp', 'account_token']) AS t
+  WHERE has_table_privilege('clearissue_app', t, 'SELECT, INSERT, UPDATE, DELETE')
+$$, 'clearissue_app has no privileges on the auth tables');
+
+-- No physical deletes (SRS 7.4): the only DELETE the API role has is on skill links.
+SELECT is_empty($$
+  SELECT c.relname FROM pg_class c
+  WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
+    AND has_table_privilege('clearissue_app', c.oid, 'DELETE')
+    AND c.relname <> 'worker_skill'
+$$, 'clearissue_app can delete from no table except worker_skill');
+
+-- SECURITY DEFINER routines pin search_path and are not callable by PUBLIC.
+SELECT is_empty($$
+  SELECT p.proname FROM pg_proc p
+  WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef
+    AND (NOT coalesce(p.proconfig::text LIKE '%search_path=%', false)
+         OR has_function_privilege('public', p.oid, 'EXECUTE'))
+$$, 'every SECURITY DEFINER function sets search_path and is not executable by PUBLIC');
 
 -- Tables whose rows change keep updated_at current.
 SELECT has_trigger(t, 'trg_' || t || '_updated_at', t || ' has its updated_at trigger')

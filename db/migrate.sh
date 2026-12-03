@@ -30,3 +30,12 @@ for file in "$MIGRATIONS_DIR"/[0-9][0-9][0-9][0-9]_*.sql; do
 done
 
 echo "migrations up to date ($applied applied now)"
+
+# The API's database login (role created by 0012_access_control). Its
+# password comes from the environment, so it is never written in a migration.
+if [[ -n "${APP_DB_PASSWORD:-}" ]]; then
+  "${PSQL[@]}" -v app_password="$APP_DB_PASSWORD" <<'SQL'
+SET client_min_messages = warning;
+ALTER ROLE clearissue_app LOGIN PASSWORD :'app_password';
+SQL
+fi

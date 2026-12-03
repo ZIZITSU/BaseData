@@ -34,7 +34,9 @@ INSERT INTO app_user (institution_id, department_id, username, full_name, email,
   (pg_temp.inst('TUA'), pg_temp.dept('TUA', 'Facilities'), 'manager_a', 'Manager Alpha', 'manager_a@tua.edu', 'MANAGEMENT'),
   (pg_temp.inst('TUA'), pg_temp.dept('TUA', 'Facilities'), 'worker_a',  'Worker Alpha',  'worker_a@tua.edu',  'WORKER'),
   (pg_temp.inst('TUB'), NULL, 'student_b',  'Student Beta',   'student_b@tub.edu',  'COMPLAINANT'),
-  (pg_temp.inst('TUB'), pg_temp.dept('TUB', 'Facilities'), 'worker_b',  'Worker Beta',   'worker_b@tub.edu',   'WORKER');
+  (pg_temp.inst('TUB'), pg_temp.dept('TUB', 'Facilities'), 'worker_b',  'Worker Beta',   'worker_b@tub.edu',   'WORKER'),
+  (pg_temp.inst('TUA'), NULL, 'admin_a',    'Admin Alpha',    'admin_a@tua.edu',    'INSTITUTION_ADMIN'),
+  (NULL,                NULL, 'platform_op', 'Platform Operator', 'platform_op@clearissue.test', 'PLATFORM_OPERATOR');
 
 -- Usernames are unique per institution; the fixture keeps them unique overall.
 CREATE FUNCTION pg_temp.usr(p_username text) RETURNS bigint LANGUAGE sql AS
@@ -49,3 +51,42 @@ VALUES (pg_temp.inst('TUA'), 'TUA-2026-000001', pg_temp.usr('student_a'), pg_tem
 
 CREATE FUNCTION pg_temp.cmp(p_ref text) RETURNS bigint LANGUAGE sql AS
   $$ SELECT complaint_id FROM complaint WHERE public_ref = p_ref $$;
+
+-- Acting as a signed-in user, the way the API does: as the clearissue_app
+-- role (so row-level security and privileges apply) with the user's request
+-- context set, as start_request() would. p_username NULL means signed out.
+-- Build p_sql with format() so ids are looked up before the role switch:
+--   SELECT pg_temp.exec_as('student_a', format('CALL withdraw_complaint(%s)', pg_temp.cmp('...')));
+-- If p_sql raises, the error propagates and the role switch is undone with it.
+CREATE FUNCTION pg_temp.set_context(p_username text) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  v_user app_user%ROWTYPE;
+BEGIN
+  SELECT * INTO v_user FROM app_user WHERE username = p_username;
+  PERFORM set_config('app.user_id', coalesce(v_user.user_id::text, ''), true);
+  PERFORM set_config('app.institution_id', coalesce(v_user.institution_id::text, ''), true);
+  PERFORM set_config('app.role', coalesce(v_user.role::text, ''), true);
+END;
+$$;
+
+CREATE FUNCTION pg_temp.exec_as(p_username text, p_sql text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_temp.set_context(p_username);
+  SET LOCAL ROLE clearissue_app;
+  EXECUTE p_sql;
+  RESET ROLE;
+END;
+$$;
+
+-- The first column of the first row of p_sql, as text.
+CREATE FUNCTION pg_temp.value_as(p_username text, p_sql text) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE
+  v_value text;
+BEGIN
+  PERFORM pg_temp.set_context(p_username);
+  SET LOCAL ROLE clearissue_app;
+  EXECUTE p_sql INTO v_value;
+  RESET ROLE;
+  RETURN v_value;
+END;
+$$;
