@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ClearIssue wireframes</title>
+<!--
+  Low-fidelity wireframes for the key screens (backlog S0-02).
+  Open in a browser. ?view=mobile or ?view=staff shows one group only;
+  scripts/render-wireframes.sh uses that to produce the PNGs next to this file.
+  Each frame lists the SRS requirements it covers. Where a frame and the SRS
+  disagree, the SRS wins.
+-->
+<style>
+  :root {
+    --ink: #000; --body: #27272a; --muted: #71717a; --line: #e4e4e7; --subtle: #f4f4f5;
+    --danger: #b91c1c;
+    --pending-bg: #fef3c7; --pending-fg: #854d0e;
+    --progress-bg: #dbeafe; --progress-fg: #1e40af;
+    --resolved-bg: #dcfce7; --resolved-fg: #166534;
+    --closed-bg: #f4f4f5; --closed-fg: #3f3f46;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Poppins, system-ui, sans-serif; color: var(--body); background: #fff; padding: 40px; font-size: 13px; }
+  h1 { font-size: 30px; color: var(--ink); }
+  .intro { color: var(--muted); margin: 6px 0 32px; font-size: 15px; max-width: 900px; }
+  h2.group { font-size: 22px; color: var(--ink); margin: 8px 0 20px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 36px; margin-bottom: 48px; }
+  figure { width: 360px; }
+  figure.wide { width: 1180px; }
+  figcaption { margin-top: 10px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  figcaption b { color: var(--ink); font-size: 14px; display: block; }
+
+  /* Frames */
+  .phone { width: 360px; height: 740px; border: 2px solid var(--ink); border-radius: 28px; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+  .desk { width: 1180px; height: 640px; border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .brand { font-weight: 700; color: var(--ink); font-size: 16px; }
+  .scroll { flex: 1; overflow: hidden; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .nav { display: flex; justify-content: space-around; border-top: 1px solid var(--line); padding: 10px 0 14px; font-size: 11px; color: var(--muted); }
+  .nav .on { color: var(--ink); font-weight: 600; }
+
+  /* Pieces */
+  .h { font-size: 18px; font-weight: 700; color: var(--ink); }
+  .sub { color: var(--muted); font-size: 12px; }
+  label { font-size: 12px; font-weight: 600; color: var(--ink); display: block; margin-bottom: 4px; }
+  .req::after { content: " *"; color: var(--danger); }
+  .field { border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; color: var(--muted); font-size: 12px; }
+  .field.err { border-color: var(--danger); }
+  .area { height: 60px; }
+  .error { color: var(--danger); font-size: 11px; margin-top: 3px; }
+  .hint { color: var(--muted); font-size: 11px; margin-top: 3px; }
+  .btn { background: var(--ink); color: #fff; border-radius: 10px; padding: 11px; text-align: center; font-weight: 600; font-size: 13px; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .btn.sm { padding: 5px 10px; font-size: 11px; border-radius: 7px; display: inline-block; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .between { justify-content: space-between; }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .img { background: repeating-linear-gradient(45deg, var(--subtle), var(--subtle) 8px, #fff 8px, #fff 16px); border-radius: 8px; height: 90px; display: grid; place-items: center; color: var(--muted); font-size: 11px; }
+  .pill { border-radius: 999px; padding: 2px 9px; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+  .pending { background: var(--pending-bg); color: var(--pending-fg); }
+  .progress { background: var(--progress-bg); color: var(--progress-fg); }
+  .resolved { background: var(--resolved-bg); color: var(--resolved-fg); }
+  .closed { background: var(--closed-bg); color: var(--closed-fg); }
+  .badge { border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+  .ref { font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted); }
+  .title { font-weight: 600; color: var(--ink); font-size: 13.5px; }
+  .muted { color: var(--muted); }
+  .sep { border-top: 1px solid var(--line); }
+  .notice { background: var(--subtle); border-radius: 8px; padding: 8px 10px; font-size: 11.5px; }
+  .notice.warn { background: #fee2e2; color: var(--danger); }
+  .ai { border: 1px dashed var(--progress-fg); border-radius: 8px; padding: 8px 10px; font-size: 11.5px; color: var(--progress-fg); }
+  .chk { width: 13px; height: 13px; border: 1.5px solid var(--ink); border-radius: 3px; display: inline-block; vertical-align: -2px; margin-right: 6px; }
+  .chk.on { background: var(--ink); }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg div { flex: 1; text-align: center; padding: 7px; font-size: 12px; }
+  .seg .on { background: var(--ink); color: #fff; }
+  .menu { position: absolute; right: 26px; top: 168px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.12); padding: 6px 0; font-size: 12px; width: 150px; }
+  .menu div { padding: 7px 14px; }
+  .fab { position: absolute; left: 18px; right: 18px; bottom: 62px; }
+  .tl { border-left: 2px solid var(--line); padding-left: 12px; display: flex; flex-direction: column; gap: 9px; margin-left: 4px; }
+  .tl div { position: relative; font-size: 11.5px; }
+  .tl div::before { content: ""; position: absolute; left: -18px; top: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+  .msg { background: var(--subtle); border-radius: 10px; padding: 7px 10px; font-size: 11.5px; max-width: 85%; }
+  .msg.me { background: var(--ink); color: #fff; align-self: flex-end; }
+  .stat { flex: 1; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+  .stat b { font-size: 22px; color: var(--ink); display: block; }
+  .stat.alert { border-color: var(--danger); }
+  .stat.alert b { color: var(--danger); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; padding: 8px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .sla-red { color: var(--danger); font-weight: 600; }
+  .sla-amber { color: var(--pending-fg); font-weight: 600; }
+  .side { width: 210px; border-right: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+  .side div { padding: 7px 10px; border-radius: 7px; }
+  .side .on { background: var(--subtle); font-weight: 600; color: var(--ink); }
+  /* Dialogs dock below the table so the wireframe shows both. */
+  .overlay { position: absolute; inset: 0; background: rgba(0,0,0,.12); display: grid; place-items: end center; padding-bottom: 30px; }
+  .dialog { box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+  .dialog { background: #fff; border-radius: 14px; width: 460px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 10px; font-size: 12px; }
+  .kv span:nth-child(odd) { color: var(--muted); }
+  .call { background: var(--resolved-fg); color: #fff; border-radius: 8px; padding: 6px 12px; font-weight: 600; font-size: 12px; }
+  .card.row { flex-direction: row; }
+  .desk.tall { height: 880px; }
+  .desk.short { height: 460px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<header id="intro">
+  <h1>ClearIssue: wireframes for the key screens</h1>
+  <p class="intro">Team BaseData · backlog S0-02. Low-fidelity layouts: what each screen contains and where it sits, not final styling.
+  They follow the team prototype (SRS 8.1.3) with every correction the SRS lists, and add the screens the prototype did not have.
+  Status always shows as a coloured pill <i>with</i> a text label (UI-02). Red asterisk = required field.</p>
+</header>
+
+<!-- ===================================================== MOBILE -->
+<section id="mobile">
+<h2 class="group">Complainant and worker (mobile first, 360 px)</h2>
+<div class="grid">
+
+  <!-- 1. Sign up -->
+  <figure>
+    <div class="phone">
+      <div class="scroll" style="gap:9px; padding-top:26px">
+        <div style="text-align:center"><div class="h" style="font-size:22px">ClearIssue</div><div class="sub">Create your account</div></div>
+        <div><label class="req">Institution</label><div class="field">Islamic University of Technology ▾</div></div>
+        <div><label class="req">Full name</label><div class="field">Nadia Rahman</div></div>
+        <div><label class="req">Username</label><div class="field">nadia.rahman</div></div>
+        <div><label class="req">Email</label><div class="field err">nadia@gmail.com</div><div class="error">Use your Islamic University of Technology email address</div></div>
+        <div><label class="req">Password</label><div class="field">••••••••</div><div class="hint">At least 8 characters, with a letter and a number</div></div>
+        <div><label class="req">Confirm password</label><div class="field">••••••••</div></div>
+        <div style="font-size:11.5px"><span class="chk on"></span>I accept the <u>privacy policy</u> (who can see what)</div>
+        <div class="btn">Sign up</div>
+        <div class="sub" style="text-align:center">Already have an account? <u>Sign in</u></div>
+      </div>
+    </div>
+    <figcaption><b>1 · Sign up</b>FR-AUTH-01/02/03, FR-PRV-07, 8.1.4. Full name added; domain error message; privacy consent; password hint. The ID-image field appears only when the institution requires it. Next: 6-digit email code with a live 10-minute countdown and "Resend" after 60 s.</figcaption>
+  </figure>
+
+  <!-- 2. Home: my complaints -->
+  <figure>
+    <div class="phone">
+      <div class="bar"><span class="brand">ClearIssue</span><span class="row"><span class="badge" style="border-color:var(--danger);color:var(--danger)">☎ Emergency</span><span>🔔<sup>2</sup></span></span></div>
+      <div class="scroll">
+        <div class="card">
+          <div class="row between"><span class="ref">IUT-2026-000123</span><span class="row"><span class="badge">Private</span><span class="pill pending">Pending</span><span>⋮</span></span></div>
+          <div class="title">Ceiling fan broken in room 301</div>
+          <div class="muted" style="font-size:12px">The fan in room 301 has not worked since Monday…</div>
+          <div class="row between sub"><span>Filed 2 h ago</span><span>Review due Thu 14:00</span></div>
+        </div>
+        <div class="card">
+          <div class="row between"><span class="ref">IUT-2026-000098</span><span class="pill progress">In Progress</span></div>
+          <div class="img">first photo</div>
+          <div class="title">No water in North Hall, 3rd floor</div>
+          <div class="row between sub"><span>♡ 24 · 💬 8</span><span>Due Fri 17:00</span></div>
+        </div>
+        <div class="card">
+          <div class="row between"><span class="ref">IUT-2026-000071</span><span class="pill resolved">Resolved</span></div>
+          <div class="title">Projector flickers in lab 2</div>
+          <div class="notice">Fixed? <u>Confirm</u> or <u>Reopen</u> within 7 days</div>
+        </div>
+      </div>
+      <div class="menu"><div>Edit</div><div style="color:var(--danger)">Withdraw</div></div>
+      <div class="btn fab">＋ New complaint</div>
+      <div class="nav"><span class="on">Home</span><span>Public</span><span>Profile</span></div>
+    </div>
+    <figcaption><b>2 · Home: my complaints</b>FR-RPT-01, FR-SUB-10, FR-RES-02, FR-EMC-03. Newest first. Each card shows its public ID and SLA due time. "Delete" is now <i>Withdraw</i> and appears only while SUBMITTED. Persistent New complaint and Emergency buttons.</figcaption>
+  </figure>
+
+  <!-- 3. New complaint -->
+  <figure>
+    <div class="phone">
+      <div class="bar"><span class="h" style="font-size:16px">New complaint</span><span>✕</span></div>
+      <div class="scroll" style="gap:8px">
+        <div class="row"><div class="btn ghost sm">🎙 Record voice (≤ 3 min)</div><div class="btn ghost sm">📷 Photo / video</div></div>
+        <div class="ai">AI suggestion · Facilities › Electrical · 92% sure · Priority High. <u>Use</u> · <u>Change</u></div>
+        <div><label class="req">Category</label><div class="field">Facilities › Electrical ▾</div><div class="hint">Lights, fans, sockets, power cuts</div></div>
+        <div><label class="req">Title</label><div class="field">Ceiling fan broken in room 301</div><div class="hint">10–100 characters</div></div>
+        <div><label class="req">Description</label><div class="field area">The fan in room 301 has not worked since…</div><div class="hint">30–5,000 characters</div></div>
+        <div><label>Location</label><div class="field">Academic Building 1, room 301</div></div>
+        <div><label>Visibility</label><div class="seg"><div class="on">Private</div><div>Public</div></div></div>
+        <div style="font-size:11.5px"><span class="chk"></span>Hide my name from the public</div>
+        <div><label>Preferred visit times (up to 3)</label><div class="field">＋ Add a time window</div></div>
+        <div class="btn">Submit complaint</div>
+      </div>
+    </div>
+    <figcaption><b>3 · New complaint</b>FR-SUB-02…06/14, FR-AI-04/05, 8.1.4. Slide-up form. Adds category (with examples), location, visibility, anonymity and visit slots; limits 10–100 / 30–5,000. A sensitive category forces Private and shows who will see it. An emergency flag shows the on-duty contact with a Call button (FR-AI-07).</figcaption>
+  </figure>
+
+  <!-- 4. Receipt -->
+  <figure>
+    <div class="phone">
+      <div class="scroll" style="justify-content:center; gap:14px; text-align:center">
+        <div style="font-size:40px">✓</div>
+        <div class="h">Complaint submitted</div>
+        <div class="card" style="text-align:left">
+          <div class="kv"><span>Complaint ID</span><span class="ref" style="color:var(--ink)">IUT-2026-000123</span>
+          <span>Submitted</span><span>2 Dec 2026, 14:05</span>
+          <span>Status</span><span><span class="pill pending">Pending</span></span>
+          <span>Review due</span><span>3 Dec 2026, 14:05</span></div>
+          <div class="sep" style="margin:6px 0"></div>
+          <label>Receipt hash</label>
+          <div class="ref" style="word-break:break-all">9f2c…e41a 7b0d 51c3 0a88 d2f6 c9e4 13ab 6f70 2e95</div>
+        </div>
+        <div class="sub">A copy of this receipt was emailed to you. Use it to check later that your complaint was never changed.</div>
+        <div class="btn">Go to my complaints</div>
+      </div>
+    </div>
+    <figcaption><b>4 · Receipt</b>FR-SUB-08, FR-AUD-06, UC-09. Shown after submission and emailed. The receipt hash is SHA-256 of the original submission (complaint_revision 1).</figcaption>
+  </figure>
+
+  <!-- 5. Complaint detail -->
+  <figure>
+    <div class="phone">
+      <div class="bar"><span>‹ Back</span><span class="ref">IUT-2026-000098</span><span class="pill progress">In Progress</span></div>
+      <div class="scroll">
+        <div class="title" style="font-size:15px">No water in North Hall, 3rd floor</div>
+        <div class="row sub"><span class="badge">Public</span><span>Facilities › Plumbing · High</span></div>
+        <div class="row between notice"><span>Responsible: <b>Rahim (Plumber)</b></span><span class="sla-amber">SLA 78% used</span></div>
+        <label>Timeline</label>
+        <div class="tl">
+          <div><b>Submitted</b> · 1 Dec 09:12</div>
+          <div><b>Approved</b> → Facilities and Maintenance · 1 Dec 10:40</div>
+          <div><b>Assigned</b> to Rahim · 1 Dec 11:02</div>
+          <div><b>In progress</b> · "Parts ordered" · 2 Dec 09:30</div>
+        </div>
+        <label>Private thread</label>
+        <div class="msg">Is the water back on the 2nd floor? — Management</div>
+        <div class="msg me">Yes, only the 3rd floor is dry.</div>
+        <div class="field">Write a message…</div>
+      </div>
+    </div>
+    <figcaption><b>5 · Complaint detail and timeline</b>FR-AUD-08, FR-ASG-06, FR-COM-01/04/05, FR-SLA-05. Timeline built from the action log, with the responsible person. Thread visible only to the complainant, reviewer, Management and worker; shows "Complainant" to staff when anonymous.</figcaption>
+  </figure>
+
+  <!-- 6. Public feed -->
+  <figure>
+    <div class="phone">
+      <div class="bar"><span class="brand">Public</span><span>🔍</span></div>
+      <div class="scroll">
+        <div class="row"><span class="badge" style="background:var(--ink);color:#fff">All</span><span class="badge">Pending</span><span class="badge">In Progress</span><span class="badge">Resolved</span><span class="badge">Top ▾</span></div>
+        <div class="card">
+          <div class="row between"><span class="row"><b>Anonymous</b><span class="sub">· 5 d</span></span><span class="pill progress">In Progress</span></div>
+          <div class="img">first photo</div>
+          <div class="title">Broken street lights behind the library</div>
+          <div class="row between sub"><span><b style="color:var(--ink)">♥ 31 Me too</b> · 💬 11</span><span>⚑ Report</span></div>
+          <div class="sub">▾ Tap to view timeline</div>
+        </div>
+        <div class="card">
+          <div class="row between"><span class="row"><b>Zahin</b><span class="sub">· 1 d</span></span><span class="pill resolved">Resolved</span></div>
+          <div class="title">Wi-Fi outage in Academic Building 2</div>
+          <div class="tl"><div><b>Approved</b> · ICT Centre · 1 Dec</div><div><b>Resolved</b> · ICT Centre · 2 Dec</div></div>
+        </div>
+      </div>
+      <div class="nav"><span>Home</span><span class="on">Public</span><span>Profile</span></div>
+    </div>
+    <figcaption><b>6 · Public feed</b>FR-PUB-01…08. Approved, non-sensitive, public complaints only. "Anonymous" with a generic avatar; "Me too" upvote toggle (not on your own); report abuse; filters, sort, search. Timeline entries show the responsible unit.</figcaption>
+  </figure>
+
+  <!-- 7. Worker tasks -->
+  <figure>
+    <div class="phone">
+      <div class="bar"><span class="brand">My work orders</span><span>🔔</span></div>
+      <div class="scroll">
+        <div class="card" style="border-color:var(--danger)">
+          <div class="row between"><span class="ref">IUT-2026-000098</span><span class="sla-red">Overdue 2 h</span></div>
+          <div class="title">Restore water, North Hall 3rd floor</div>
+          <div class="sub">North Hall · Urgent · Visit: today 14:00–16:00</div>
+          <div class="row"><span class="btn sm">Add note / photo</span><span class="btn sm">Mark fixed</span></div>
+        </div>
+        <div class="card">
+          <div class="row between"><span class="ref">IUT-2026-000123</span><span class="sla-amber">Due in 5 h</span></div>
+          <div class="title">Ceiling fan, room 301</div>
+          <div class="sub">Academic Building 1 · High</div>
+          <div class="row"><span class="btn sm">Start</span></div>
+        </div>
+        <div class="card">
+          <div class="row between"><span class="ref">IUT-2026-000140</span><span class="muted">Due Mon</span></div>
+          <div class="title">Loose socket, library desk 12</div>
+          <div class="sub">Library · Medium</div>
+          <div class="row"><span class="btn sm">Start</span></div>
+        </div>
+      </div>
+      <div class="nav"><span class="on">Tasks</span><span>Public</span><span>Profile</span></div>
+    </div>
+    <figcaption><b>7 · Worker tasks</b>FR-RPT-05, FR-SLA-02, UC-15. Open orders sorted by due time with time remaining. One-tap Start → Add note/photo → Mark fixed (with completion evidence).</figcaption>
+  </figure>
+
+  <!-- 8. Emergency contacts -->
+  <figure>
+    <div class="phone">
+      <div class="bar"><span class="brand">Emergency contacts</span><span class="sub">Updated 1 Dec</span></div>
+      <div class="scroll">
+        <div class="notice warn">Life in danger? Call national emergency <b>999</b> first.</div>
+        <label>Institution-wide</label>
+        <div class="row between card"><span><b>Campus security</b><br><span class="sub">24/7</span></span><span class="call">Call</span></div>
+        <div class="row between card"><span><b>Medical centre</b><br><span class="sub">24/7</span></span><span class="call">Call</span></div>
+        <div class="field">Search department…</div>
+        <label>Facilities and Maintenance</label>
+        <div class="row between card"><span><b>Karim Uddin</b> · Electrician<br><span class="sub" style="color:var(--resolved-fg)">● On duty now</span></span><span class="call">Call</span></div>
+        <div class="row between card"><span><b>Facilities office</b> · Primary<br><span class="sub">Sun–Thu 09:00–17:00</span></span><span class="call">Call</span></div>
+      </div>
+      <div class="nav"><span>Home</span><span>Public</span><span>Profile</span></div>
+    </div>
+    <figcaption><b>8 · Emergency contacts</b>FR-EMC-03…06/12. Institution-wide numbers on top, on-duty contact first, one-tap Call (tel: link; Copy on desktop). Works offline and shows when it was last updated.</figcaption>
+  </figure>
+
+</div>
+</section>
+
+<!-- ===================================================== STAFF -->
+<section id="staff">
+<h2 class="group">Staff consoles (desktop first, usable at 1280 px)</h2>
+<div class="grid">
+
+  <!-- 9. Review queue -->
+  <figure class="wide">
+    <div class="desk tall">
+      <div class="bar"><span class="brand">ClearIssue · Review queue</span><span class="row"><span class="badge">Complaint Authority</span><span>🔔</span><span>Sign out</span></span></div>
+      <div class="scroll" style="padding:18px 22px">
+        <div class="row between"><div class="row"><span class="badge" style="background:var(--ink);color:#fff">Waiting (12)</span><span class="badge">Claimed by me (2)</span><span class="badge">Directly routed today (3)</span></div><div class="field" style="width:260px">Search ID or keyword…</div></div>
+        <table>
+          <tr><th>ID</th><th>Title</th><th>Category</th><th>AI suggestion</th><th>Visibility</th><th>Filed</th><th>Review SLA left</th><th></th></tr>
+          <tr><td class="ref">IUT-2026-000077</td><td>Water leaking into the prayer room</td><td>Facilities › Plumbing</td><td class="muted">same · 88%</td><td><span class="badge">Public</span></td><td>2 d ago</td><td class="sla-red">Breached 3 h</td><td><span class="btn sm">Claim</span></td></tr>
+          <tr><td class="ref">IUT-2026-000101</td><td>Seniors forcing juniors to stay up</td><td>Ragging ⚠ sensitive</td><td class="muted">Ragging · 95%</td><td><span class="badge">Private</span></td><td>9 h ago</td><td class="sla-amber">25 min</td><td><span class="btn sm">Claim</span></td></tr>
+          <tr><td class="ref">IUT-2026-000123</td><td>Ceiling fan broken in room 301</td><td>Facilities › Electrical</td><td class="muted">same · 92%</td><td><span class="badge">Private</span></td><td>2 h ago</td><td>13 h 40 min</td><td><span class="btn sm">Claim</span></td></tr>
+          <tr><td class="ref">IUT-2026-000125</td><td>Grade for CSE 4508 quiz not published</td><td>Academic</td><td class="muted">same · 71%</td><td><span class="badge">Public</span></td><td>1 h ago</td><td>15 h 10 min</td><td><span class="btn sm">Claim</span></td></tr>
+        </table>
+      </div>
+      <div class="overlay">
+        <div class="dialog">
+          <div class="row between"><span class="h">Review IUT-2026-000123</span><span>✕</span></div>
+          <div class="kv"><span>Title</span><span>Ceiling fan broken in room 301</span><span>Revisions</span><span>2 (<u>view</u>)</span><span>Claimed by</span><span>You · lock released in 4 working hours</span></div>
+          <div class="seg"><div class="on">Approve</div><div>Discard</div><div>Ask for information</div></div>
+          <div class="row"><div style="flex:1"><label>Category</label><div class="field">Facilities › Electrical ▾</div></div><div style="flex:1"><label>Department</label><div class="field">Facilities and Maintenance ▾</div></div></div>
+          <div class="row"><div style="flex:1"><label>Priority</label><div class="field">High ▾</div></div><div style="flex:1"><label>Visibility</label><div class="field">Private ▾</div></div></div>
+          <div class="hint">Discard needs a reason code (DUPLICATE, INSUFFICIENT_DETAIL, …); a note is required for OTHER.</div>
+          <div class="row" style="justify-content:flex-end"><span class="btn ghost sm">Release claim</span><span class="btn sm">Approve and route</span></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>9 · Review queue and review dialog</b>FR-REV-01…07, FR-AI-09/10, BR-03, BR-11. Oldest first, SLA countdown, sensitive complaints only for designated reviewers. Claiming locks the complaint. Approve with corrections, discard with a reason code, or ask for information.</figcaption>
+  </figure>
+
+  <!-- 10. Management dashboard + Update Status -->
+  <figure class="wide">
+    <div class="desk tall">
+      <div class="bar"><span class="brand">ClearIssue · Facilities and Maintenance</span><span class="row"><span class="badge">Management</span><span>🔔<sup>4</sup></span><span>Sign out</span></span></div>
+      <div class="scroll" style="padding:18px 22px">
+        <div class="row" style="gap:12px">
+          <div class="stat"><b>48</b>Total</div><div class="stat"><b>9</b>Pending</div><div class="stat"><b>14</b>In progress</div><div class="stat"><b>25</b>Resolved</div><div class="stat alert"><b>3</b>Breached</div>
+        </div>
+        <div class="row between"><div class="row"><span class="badge" style="background:var(--ink);color:#fff">All</span><span class="badge">Pending</span><span class="badge">In progress</span><span class="badge">Resolved</span><span class="badge">Unassigned: no capacity (1)</span></div><div class="field" style="width:260px">Search ID or keyword…</div></div>
+        <table>
+          <tr><th>Complainant</th><th>ID · Title</th><th>Privacy</th><th>Status</th><th>Priority</th><th>SLA left</th><th>Assignee</th><th>♡ / 💬</th><th>Actions</th></tr>
+          <tr><td>Anonymous</td><td><span class="ref">000098</span> No water, North Hall</td><td><span class="badge">Public</span></td><td><span class="pill progress">In Progress</span></td><td>Urgent</td><td class="sla-red">−2 h</td><td>Rahim</td><td>24 / 8</td><td>View · Update status · Reassign</td></tr>
+          <tr><td>Mueej</td><td><span class="ref">000123</span> Ceiling fan, room 301</td><td><span class="badge">Private</span></td><td><span class="pill pending">Pending</span></td><td>High</td><td>2 d 3 h</td><td class="muted">—</td><td>0 / 1</td><td>View · <b>Assign</b> · Resolve</td></tr>
+          <tr><td>Eshad</td><td><span class="ref">000071</span> Projector, lab 2</td><td><span class="badge">Public</span></td><td><span class="pill progress">In Progress</span></td><td>Medium</td><td class="sla-amber">6 h</td><td>Karim</td><td>9 / 3</td><td>View · <b>Verify fix</b></td></tr>
+        </table>
+      </div>
+      <div class="overlay">
+        <div class="dialog">
+          <div class="row between"><span class="h">Update status</span><span>✕</span></div>
+          <div class="kv"><span>Complaint</span><span>IUT-2026-000071 · Projector flickers in lab 2</span><span>Current status</span><span><span class="pill progress">Awaiting verification</span></span><span>Worker's note</span><span>"Replaced the lamp; tested 10 min" + 2 photos</span></div>
+          <div><label class="req">New status</label><div class="field">Resolved ▾ &nbsp;<span class="muted">(only valid next states: Resolved, In progress)</span></div></div>
+          <div><label>Resolution summary / note</label><div class="field area">Lamp replaced and tested…</div><div class="hint">Up to 500 characters. Required to reject a fix, reopen, or lower priority.</div></div>
+          <div class="row" style="justify-content:flex-end"><span class="btn ghost sm">Cancel</span><span class="btn sm">Update status</span></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>10 · Management dashboard and Update Status dialog</b>FR-RPT-04/07, FR-SLA-03, FR-RES-01, FR-ASG-03/05. Stat bar adds Breached; table adds Priority, SLA left and Assignee; only actions valid for the current state are shown. The dialog lists only valid next states (can_transition). Assign opens a picker with the suggested least-loaded worker first (suggest_worker).</figcaption>
+  </figure>
+
+  <!-- 11. Admin console -->
+  <figure class="wide">
+    <div class="desk short">
+      <div class="bar"><span class="brand">ClearIssue · Admin · Islamic University of Technology</span><span class="row"><span class="badge">Institution Admin</span><span>Sign out</span></span></div>
+      <div class="row" style="flex:1; align-items:stretch">
+        <div class="side"><div>Users and invitations</div><div>ID verifications</div><div>Departments</div><div class="on">Categories</div><div>SLA policies</div><div>Working calendar</div><div>Emergency contacts</div><div>AI intake</div><div>Audit log and integrity</div></div>
+        <div class="scroll" style="padding:18px 22px">
+          <div class="row between"><span class="h">Categories</span><span class="btn sm">＋ New category</span></div>
+          <table>
+            <tr><th>Name</th><th>Parent</th><th>Default department</th><th>Sensitive</th><th>Site visit</th><th>SLA (High: review / resolve)</th><th>Status</th><th></th></tr>
+            <tr><td>Facilities</td><td class="muted">—</td><td>Facilities and Maintenance</td><td>No</td><td>Yes</td><td>8 h / 3 d</td><td>Active</td><td>Edit</td></tr>
+            <tr><td>IT Support</td><td>Facilities</td><td>ICT Centre</td><td>No</td><td>Yes</td><td>8 h / 3 d</td><td>Active</td><td>Edit</td></tr>
+            <tr><td>Harassment</td><td class="muted">—</td><td>Complaint Cell</td><td><b>Yes</b></td><td>No</td><td>2 h / 24 h (calendar)</td><td>Active</td><td>Edit</td></tr>
+            <tr><td>Other</td><td class="muted">—</td><td class="muted">Decided at review</td><td>No</td><td>No</td><td>16 h / 7 d</td><td>Active</td><td>Edit</td></tr>
+          </table>
+          <div class="notice">Every change here is written to the action log with the old and new value (FR-TEN-11).</div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>11 · Admin console</b>FR-TEN-04…08/11, UC-16/17. One institution's configuration: users and roles (invite with one role, department and skills), departments, categories (sensitive flag, default department), SLA policies, calendar, emergency contacts, audit log integrity.</figcaption>
+  </figure>
+
+</div>
+</section>
+
+<script>
+  // ?view=mobile or ?view=staff renders one group (used for the PNG exports).
+  const view = new URLSearchParams(location.search).get("view");
+  if (view) {
+    document.getElementById("intro").classList.add("hidden");
+    for (const id of ["mobile", "staff"]) {
+      if (id !== view) document.getElementById(id).classList.add("hidden");
+    }
+  }
+</script>
+</body>
+</html>
