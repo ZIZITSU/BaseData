@@ -4,7 +4,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
 \ir fixtures.psql
 
-SELECT plan(42);
+SELECT plan(43);
 
 -- Inserts a TUA complaint by student_a; tests override one value at a time.
 CREATE FUNCTION pg_temp.add_complaint(
@@ -84,9 +84,14 @@ SELECT throws_like($$UPDATE complaint SET status = 'UNDER_REVIEW', claimed_by_id
 SELECT lives_ok($$UPDATE complaint SET status = 'UNDER_REVIEW', claimed_by_id = pg_temp.usr('reviewer_a'), claimed_at = now()
                   WHERE public_ref = 'TUA-2026-000001'$$,
   'a claimed complaint can be UNDER_REVIEW');
-SELECT throws_like($$UPDATE complaint SET status = 'APPROVED' WHERE public_ref = 'TUA-2026-000001'$$,
+SELECT throws_like($$UPDATE complaint SET status = 'APPROVED', responsible_user_id = pg_temp.usr('manager_a')
+                     WHERE public_ref = 'TUA-2026-000001'$$,
   '%"ck_complaint_routed"%', 'APPROVED needs a handling department');
-SELECT lives_ok($$UPDATE complaint SET status = 'APPROVED', department_id = pg_temp.dept('TUA', 'Facilities')
+SELECT throws_like($$UPDATE complaint SET status = 'APPROVED', department_id = pg_temp.dept('TUA', 'Facilities')
+                     WHERE public_ref = 'TUA-2026-000001'$$,
+  '%"ck_complaint_responsible"%', 'APPROVED needs a responsible user (BR-08)');
+SELECT lives_ok($$UPDATE complaint SET status = 'APPROVED', department_id = pg_temp.dept('TUA', 'Facilities'),
+                                       responsible_user_id = pg_temp.usr('manager_a')
                   WHERE public_ref = 'TUA-2026-000001'$$,
   'APPROVED with a department is accepted');
 SELECT throws_like($$UPDATE complaint SET status = 'RESOLVED' WHERE public_ref = 'TUA-2026-000001'$$,

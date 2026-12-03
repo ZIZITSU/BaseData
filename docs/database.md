@@ -158,8 +158,26 @@ rows, even with a bug in the API (NFR-SEC-08). In addition:
 - with no request context, nothing is visible;
 - `action_log` rows can only be inserted in your own name.
 
-Staff of an institution can read all its complaints at the row level for
-now; the finer privacy rules (private, anonymous) are S3-05.
+Since Sprint 2 (`0018`) comments, work orders and review decisions follow
+the complaint like revisions and attachments do, internal notes (and files on
+them) are hidden from complainants, and a file on a message is as visible as
+the message.
+
+**Who may work on a complaint** (`can_access_complaint`, `0018`): the
+complainant; the Complaint Authority (sensitive categories only for
+designated sensitive-case reviewers, FR-REV-07); Management of the
+department it is routed to; a worker with a live work order on it. Every
+Sprint 2 routine checks this (`lock_accessible_complaint`), and
+`v_complaint_overview` lists only these complaints; out of scope looks the
+same as missing (`P0002`, 404). Staff can still read all the institution's
+complaint *rows* directly; moving this scope into the row-level policies is
+S3-05.
+
+**Views** (`0022`, `security_invoker`, so the caller's row-level security
+applies): `v_complaint_overview`, one row per complaint the caller may work
+on, with names, the claim's expiry, the current worker and message count; the
+complainant's name is `NULL` there for Management and Workers when the
+complaint is anonymous (BR-07). `v_my_work_orders`, a worker's open orders.
 
 **Role checks.** `require_role('INSTITUTION_ADMIN', ...)` raises `42501`
 unless the caller has one of the roles. Every routine that changes something
@@ -167,8 +185,10 @@ calls it (or `lock_own_complaint`, which checks ownership). The API logs a
 refused request as `ACCESS_DENIED` (NFR-SEC-05).
 
 **SECURITY DEFINER routines.** Sign-in routines must read the auth tables,
-and `next_public_ref` must count complaints the caller cannot see; they run
-with the owner's rights. Each sets `search_path = public, pg_temp`, and
+`next_public_ref` must count complaints the caller cannot see,
+`release_expired_claims` releases other reviewers' claims, and `user_label`
+names a message's author whose `app_user` row the caller cannot read; they
+run with the owner's rights. Each sets `search_path = public, pg_temp`, and
 `EXECUTE` is revoked from `PUBLIC` and granted to `clearissue_app` only
 (`0001_schema_test` checks both).
 
@@ -222,9 +242,20 @@ triggers, functions or procedures, owned by the backlog item listed.
 | Sensitive category forces PRIVATE (FR-SUB-04, BR-06) | `trg_new_complaint` | done (S1-05) |
 | Edits only while SUBMITTED, kept as revisions (BR-02) | `edit_complaint`, `lock_own_complaint` | done (S1-05) |
 | At most 10 complaints in 24 hours (FR-SUB-13) | `submit_complaint` | done (S1-05) |
-| Sensitive complaints only to designated reviewers (FR-REV-07) | review procedure | S2-02 |
-| One responsible user from APPROVED on (BR-08) | `assign_work_order`, `review_complaint` | S2-03 |
-| No reviewing/assigning your own complaint (BR-11) | `review_complaint`, `assign_work_order` | S2-01, S2-03 |
+| Sensitive complaints only to designated reviewers (FR-REV-07) | `can_access_complaint`; `review_complaint` (moving into a sensitive category) | done (S2-02) |
+| A claim locks a complaint to one reviewer; released after 4 working hours (FR-REV-02) | `claim_complaint`, `release_expired_claims`, `add_working_hours` | done (S2-01) |
+| Approve needs an active category and a department with an active Management user; discard needs a reason (FR-REV-03/04) | `review_complaint` | done (S2-01) |
+| One responsible user from APPROVED on (BR-08) | `ck_complaint_responsible` (0019); set by `review_complaint`, `assign_work_order`, `unassign_work_order` | done (S2-03) |
+| No reviewing/assigning your own complaint (BR-11) | `claim_complaint`, `lock_claimed_complaint`, `assign_work_order` | done (S2-01, S2-03) |
+| Assign only to an active worker of the department with a skill for the category (or its parent); reassigning needs a note (FR-ASG-02..04) | `eligible_workers`, `assign_work_order` | done (S2-03) |
+| Automatic assignment only to the suggested worker, only where the department has `auto_assign` (FR-ASG-05) | `review_complaint`, `assign_work_order` | done (S2-03) |
+| A worker changes only their own open work order (BR-10) | `lock_own_work_order` | done (S2-04) |
+| Internal notes for staff only (FR-COM-02) | `add_comment`, `p_comment_tenant` | done (S2-05) |
+| Messages editable by their author for 5 minutes; earlier text logged (FR-COM-04) | `edit_comment`, `lock_own_recent_comment` | done (S2-05) |
+| Anonymous complainant shown as "Complainant" to Management and Workers (BR-07) | `complaint_thread`, `v_complaint_overview` | done (S2-05) |
+| Amendments only after review starts, never edited; 5 more files in all (FR-SUB-11) | `add_amendment`, `edit_comment`, `trg_attachment_limit` | done (S2-02) |
+| At most 3 files per message; voice only on the complaint (FR-COM-04) | `trg_attachment_limit`, `fk_attachment_comment` | done (S2-05) |
+| Making a complaint private needs a reason, is logged (FR-REV-06) | `make_complaint_private` | done (S2-02) |
 | Only valid status transitions (FR-SLA-01, 4.2) | `can_transition`, `trg_status_guard` | S3-01 |
 | Reopen within 7 days, at most twice (BR-05) | `reopen_complaint` | S3-01 |
 | SLA deadlines and escalation (4.4) | `compute_due_at`, `sla_used_pct`, `escalate_overdue` | S3-02 |
@@ -233,7 +264,7 @@ triggers, functions or procedures, owned by the backlog item listed.
 
 ## Routines built so far
 
-Every one has pgTAP tests (`db/tests/0006`–`0009`).
+Every one has pgTAP tests (`db/tests/0006`–`0013`).
 
 | Routine | Kind | Does | Item |
 |---|---|---|---|
@@ -259,7 +290,18 @@ Every one has pgTAP tests (`db/tests/0006`–`0009`).
 | `next_public_ref` | function (definer) | Next `IUT-2026-000123` per institution and year | S1-05 |
 | `check_complaint_fields` | function | Field rules with form messages | S1-05 |
 | `trg_new_complaint` | BEFORE trigger | Sensitive → private | S1-05 |
-| `add_attachment`, `trg_attachment_limit` | function, BEFORE trigger | Attachments and their count limits | S1-04 |
+| `add_attachment`, `trg_attachment_limit` | function, BEFORE trigger | Attachments and their count limits (per message and amendments from 0018) | S1-04, S2-05 |
+| `add_working_hours` | function | A moment N working hours later in the institution's calendar | S2-01 |
+| `can_access_complaint`, `lock_accessible_complaint` | functions | Who may work on a complaint (see above) | S2-01 |
+| `claim_complaint`, `release_claim`, `lock_claimed_complaint` | procedures, function | Claim and release for review | S2-01 |
+| `release_expired_claims` | procedure (definer, cursor) | Return claims older than 4 working hours to the queue | S2-01 |
+| `review_complaint` | procedure | Approve (category, department, priority, responsible manager, auto-assign) or discard | S2-01 |
+| `make_complaint_private` | procedure | Public → private with a logged reason | S2-02 |
+| `worker_load`, `eligible_workers`, `suggest_worker` | functions | Weighted open work; who can take a complaint; the least-loaded one | S2-03 |
+| `assign_work_order`, `unassign_work_order` | procedures | Assign, reassign (with note), take back before work starts | S2-03 |
+| `start_work_order`, `mark_work_order_fixed`, `lock_own_work_order` | procedure, functions | Worker starts, then marks fixed with a note (AWAITING_VERIFICATION) | S2-04 |
+| `add_comment`, `add_amendment`, `edit_comment`, `add_comment_attachment` | functions, procedure | Thread messages, internal notes, amendments, their files | S2-05, S2-02 |
+| `complaint_thread`, `user_label`, `check_message_body` | functions (`user_label` definer) | The thread as the caller may see it | S2-05 |
 
 ## Routine roadmap
 
