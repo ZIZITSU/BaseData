@@ -28,6 +28,14 @@
   --color-closed-fg: #3f3f46;
 }
 
+html {
+  /* Keep a focused or scrolled-to element clear of the sticky header and the
+     fixed bottom navigation. */
+  scroll-padding-block: 5rem 9rem;
+  /* No double-tap zoom delay on phones. */
+  touch-action: manipulation;
+}
+
 body {
   background: var(--color-canvas);
   color: var(--color-body);
