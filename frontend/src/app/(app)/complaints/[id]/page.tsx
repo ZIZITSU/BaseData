@@ -5,9 +5,10 @@ import { Suspense } from "react";
 import { AttachmentList } from "@/components/attachment-list";
 import { PriorityButton, ReReviewButton, ResolutionActions, UpdateStatusButton } from "@/components/status-actions";
 import { Badge, SlaBadge, StatusPill } from "@/components/status-pill";
+import { Timeline } from "@/components/timeline";
 import { apiGet, getCurrentUser } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
-import { DISCARD_REASONS, PRIORITY_LABELS, ROLE_LABELS, STATUS_NAMES, type ComplaintDetail } from "@/lib/types";
+import { DISCARD_REASONS, PRIORITY_LABELS, ROLE_LABELS, STATUS_NAMES, type ComplaintDetail, type TimelineEntry } from "@/lib/types";
 import { card, secondaryButton, textLink } from "@/lib/ui";
 
 import { ComplaintActions } from "../complaint-actions";
@@ -20,7 +21,7 @@ export const metadata: Metadata = { title: "Complaint · ClearIssue" };
 // the Complaint Authority, the department's Management and the assigned
 // worker. The API leaves out what a role may not see (internal notes for the
 // complainant, an anonymous complainant's name for Management and Workers).
-// The timeline is added in S3-03.
+// The timeline comes from the action log (S3-03).
 export default function ComplaintPage(props: PageProps<"/complaints/[id]">) {
   return (
     <Suspense fallback={<p className="text-muted">Loading the complaint…</p>}>
@@ -33,9 +34,10 @@ const CLOSED_TO_MESSAGES = ["WITHDRAWN", "CLOSED"];
 
 async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["params"] }) {
   const { id } = await params;
-  const [user, complaint] = await Promise.all([
+  const [user, complaint, timeline] = await Promise.all([
     getCurrentUser(),
     apiGet<ComplaintDetail>(`/complaints/${encodeURIComponent(id)}`),
+    apiGet<TimelineEntry[]>(`/complaints/${encodeURIComponent(id)}/timeline`),
   ]);
   const isComplainant = user.role === "COMPLAINANT";
   const earlier = complaint.revisions.slice(0, -1).reverse();
@@ -157,6 +159,8 @@ async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["pa
           </ol>
         </details>
       ) : null}
+
+      <Timeline entries={timeline} />
 
       {isComplainant && complaint.status === "SUBMITTED" ? (
         <ComplaintActions complaintId={complaint.complaint_id} publicRef={complaint.public_ref} />

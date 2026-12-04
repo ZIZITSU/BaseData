@@ -37,12 +37,14 @@ Build each route in the sprint whose backlog item needs it. Built so far
 | `/forgot-password`, `/set-password?token=` | Reset and invitation links | all | S1-02 ✓ |
 | `/` | Home: my complaints (other roles redirected to their screen) | complainant | S1-05 ✓ |
 | `/complaints/new` | New complaint, attachments, voice recorder | complainant | S1-04 ✓ |
-| `/complaints/[id]` | Detail, thread, internal notes (staff), amendments, make private (Authority); timeline later | everyone who may work on it | S1-05 ✓, S2-05 ✓, S3-03 |
+| `/complaints/[id]` | Detail, thread, internal notes (staff), amendments, make private (Authority), timeline from the log, SLA (staff) | everyone who may work on it | S1-05 ✓, S2-05 ✓, S3-03 ✓ |
 | `/complaints/[id]/receipt` | Receipt | complainant | S1-05 ✓ |
 | `/complaints/[id]/edit` | Edit before review | complainant | S1-05 ✓ |
 | `/profile` | Profile, sign out (everywhere) | all | S1-02 ✓ (counters S4-02) |
 | `/admin`, `/admin/departments`, `/admin/categories` | Admin console | Institution Admin | S1-01 ✓ |
 | `/admin/escalations` | Level-2 SLA escalations | Institution Admin | S3-02 ✓ |
+| `/admin/audit` | Hash-chain checks and head hash, verify now | Institution Admin | S3-03 ✓ |
+| `/check-receipt` | Public receipt check (no sign-in) | anyone | S3-03 ✓ |
 | `/platform` | Institutions | Platform Operator | S1-01 ✓ |
 | `/public` | Public feed | members | S4-01 |
 | `/emergency` | Emergency contacts | members | S4-03 |

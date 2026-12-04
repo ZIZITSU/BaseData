@@ -257,3 +257,24 @@ export type Escalation = {
   priority: Priority;
   escalated_at: string | null;
 };
+
+/** GET /complaints/{id}/timeline (S3-03). */
+export type TimelineEntry = {
+  log_id: number;
+  created_at: string;
+  action_type: string;
+  prev_status: string | null;
+  new_status: string | null;
+  actor_role: string;
+  actor_name: string | null;
+  details: Record<string, unknown>;
+};
+
+/** GET/POST /admin/log-checks (S3-03). */
+export type ChainCheck = {
+  check_id: number;
+  checked_at: string;
+  head_log_id: number | null;
+  head_hash: string | null;
+  broken_log_id: number | null;
+};

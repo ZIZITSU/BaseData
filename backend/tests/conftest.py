@@ -54,7 +54,11 @@ def _lifespan() -> Iterator[None]:
 
 @pytest.fixture(autouse=True)
 def _clean(owner: psycopg.Connection) -> None:
+    # The action log refuses TRUNCATE (trg_log_locked_truncate, FR-AUD-02);
+    # only this test-database reset switches the triggers off to empty it.
+    owner.execute("SET session_replication_role = replica")
     owner.execute("TRUNCATE institution, app_user RESTART IDENTITY CASCADE")
+    owner.execute("SET session_replication_role = DEFAULT")
     email.outbox.clear()
 
 

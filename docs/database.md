@@ -116,8 +116,10 @@ These are deliberate; change them only with the team's agreement.
     `EXPLAIN ANALYZE` evidence for the performance feature. Indexes are added
     by S3-05 and TH-03 against 50k seeded rows, with the plans recorded in the
     report. (Exception: `uq_work_order_one_active` is a rule, not a speed-up.)
-11. **`entry_hash` and `prev_hash` are nullable for now.** `trg_log_hash`
-    (S3-03) fills them; the same migration makes them `NOT NULL`.
+11. **`entry_hash` and `prev_hash` are `NOT NULL` (0026).** `trg_log_hash`
+    computes them, whatever the writer sends; the first entry of an
+    institution chains to 64 zeros. `log_id` is drawn inside the trigger
+    after a per-institution advisory lock, so log_id order is chain order.
 12. **`review_due_at` and `resolution_due_at` stay nullable.** Each is set
     when its phase starts (`trg_complaint_sla`, 0025): review on filing or
     re-review, resolution on approval or reopen. `sla_started_at` marks the
@@ -266,7 +268,8 @@ triggers, functions or procedures, owned by the backlog item listed.
 | One re-review, within 7 days of the discard, by a different reviewer (BR-04) | `request_re_review`, `claim_complaint` | done (S3-01) |
 | Auto-close 7 days after RESOLVED (BR-09) | `close_resolved_complaints` (via `run_timers`) | done (S3-01) |
 | SLA deadlines and escalation (4.4; FR-SLA-04/05/06): calendar hours for Urgent and sensitive, working hours otherwise; warning at 75%; level 1 at 100% (+1 priority), level 2 at 150% or unassigned 4 working hours after level 1; never reassigns | `sla_hours`, `compute_due_at`, `working_hours_between`, `sla_used_pct`, `trg_complaint_sla`, `escalate_overdue` (from `run_timers`), `escalated_complaints` (0025) | done (S3-02) |
-| Log is append-only and hash-chained (FR-AUD-02/03) | `trg_log_locked`, `trg_log_hash`, `trg_audit` | S3-03 |
+| Log is append-only and hash-chained (FR-AUD-02/03), verified daily and on demand (FR-AUD-04/05) | `trg_log_locked` (UPDATE, DELETE, TRUNCATE, for every role), `trg_log_hash`, `verify_log_chain`, `check_log_chain`, `check_log_chains_daily` (from `run_timers`), `log_chain_check` (0026). Every routine logs its own action with `log_action`, so there is no generic `trg_audit` | done (S3-03) |
+| Timeline filtered for the viewer (FR-AUD-08); public receipt check (FR-AUD-06) | `complaint_timeline`, `verify_receipt` (0026) | done (S3-03) |
 | Upvote once, not your own, public only (FR-PUB-04) | trigger; `trg_upvote_count` keeps `upvote_count` | S4-01 |
 
 ## Routines built so far
@@ -345,7 +348,9 @@ all have one).
 | `trg_new_complaint` | BEFORE trigger | Sensitive → private | Mahir Labib | S1-05 |
 | `trg_log_hash` | BEFORE trigger | Chain log hashes | Abrar Faiyaz | S3-03 |
 | `trg_log_locked` | BEFORE trigger | Log is append-only | Abrar Faiyaz | S3-03 |
-| `trg_audit` | AFTER trigger | Write the audit row | Abrar Faiyaz | S3-03 |
+| `check_log_chain`, `check_log_chains_daily`, `record_chain_check` | function, procedure | On-demand and daily chain checks | Abrar Faiyaz | S3-03 |
+| `complaint_timeline` | function (definer) | The log of one complaint, filtered for the viewer | Abrar Faiyaz | S3-03 |
+| `verify_receipt` | function (definer) | Public receipt check | Mahir Labib | S3-03 |
 | `trg_upvote_count` | AFTER statement trigger | Recount upvotes | Mueej Al Basit | S4-01 |
 
 Course minimums (Lab 4 handout): 3 functions, 3 procedures with transaction
@@ -362,6 +367,7 @@ as a new migration with the item that first needs it:
 
 | Table | SRS | Item |
 |---|---|---|
+| `log_chain_check` | FR-AUD-04/05 | S3-03 ✓ (0026) |
 | `notification` | 6.2.4 | S3-04 |
 | `emergency_contact` | 6.2.4 | S4-03 |
 | `ai_classification` | 6.2.4 | S4-04 |

@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 // Optimistic check only: a visitor without a session cookie is sent to the
 // sign-in page instead of a page that would fail. Whether the session is
 // valid, and what the user may see, is decided by the API on every request.
-const PUBLIC_PATHS = ["/sign-in", "/sign-up", "/verify", "/forgot-password", "/set-password"];
+const PUBLIC_PATHS = ["/sign-in", "/sign-up", "/verify", "/forgot-password", "/set-password", "/check-receipt"];
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;

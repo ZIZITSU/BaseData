@@ -217,3 +217,8 @@ the bottom with the date.
     daily log-chain check, and it sends queued notification emails. The
     rules stay in the database; `run_timers` is SECURITY DEFINER and acts as
     the SYSTEM actor.
+20. **2026-12-04 · No generic `trg_audit`.** Every routine already writes
+    exactly one `action_log` entry with `log_action`, with the details that
+    matter for that action. A trigger on every table would log each change
+    a second time with less meaning, so S3-03 adds the hash chain and the
+    append-only lock but no audit trigger.

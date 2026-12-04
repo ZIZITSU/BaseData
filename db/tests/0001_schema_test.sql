@@ -13,7 +13,8 @@ SELECT tables_are('public', ARRAY[
   'upvote', 'review_decision', 'work_order', 'action_log',
   -- Added by later items (docs/database.md, "Tables still to add").
   'user_session', 'email_otp', 'account_token',   -- S1-02
-  'attachment'                                    -- S1-04
+  'attachment',                                   -- S1-04
+  'log_chain_check'                               -- S3-03
 ], 'the 14 domain tables, the tables added since, and schema_migrations exist');
 
 -- Primary keys (weak entities and M:N links have composite keys).

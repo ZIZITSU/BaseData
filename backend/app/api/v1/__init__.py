@@ -5,6 +5,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     admin,
+    audit,
     auth,
     categories,
     complaints,
@@ -23,6 +24,7 @@ router.include_router(categories.router)
 router.include_router(complaints.router)
 router.include_router(lifecycle.router)
 router.include_router(admin.router)
+router.include_router(audit.router)
 router.include_router(platform.router)
 router.include_router(review.router)
 router.include_router(manage.router)
