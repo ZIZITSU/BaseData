@@ -119,6 +119,10 @@ export type Message = {
 
 export type ComplaintDetail = Overview & {
   receipt_hash: string;
+  resolution_summary: string | null;
+  resolved_at: string | null;
+  closed_at: string | null;
+  reopen_count: number;
   revisions: Revision[];
   attachments: Attachment[];
   decision: Decision | null;

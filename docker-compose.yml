@@ -3,6 +3,7 @@
 #   migrate  one-shot: applies migrations and dev seeds, then exits
 #   api      FastAPI with auto-reload        localhost:8000  (docs at /docs)
 #   web      Next.js dev server              localhost:3000
+#   worker   scheduler: timers and notification emails, every minute
 #   mail     Mailpit: catches every email    localhost:8025 (inbox in the browser)
 # Settings come from .env (copy .env.example). Defaults below work as-is.
 name: clearissue
@@ -73,6 +74,27 @@ services:
       - ./backend:/app
       - uploads:/data/uploads
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mail:
+        condition: service_started
+
+  # The scheduler (backend/app/worker.py): every minute it calls run_timers()
+  # in the database (expired claims, auto-close, SLA escalation) and sends
+  # the queued notification emails.
+  worker:
+    build: ./backend
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      HOME: /tmp
+      DATABASE_URL: postgresql://clearissue_app:${APP_DB_PASSWORD:-clearissue_app}@db:5432/${POSTGRES_DB:-clearissue}
+      WEB_BASE_URL: http://localhost:${WEB_PORT:-3000}
+      SMTP_HOST: mail
+      SMTP_PORT: "1025"
+    volumes:
+      - ./backend:/app
+    command: ["python", "-m", "app.worker"]
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -130,6 +130,10 @@ class Message(BaseModel):
 
 class ComplaintDetail(Overview):
     receipt_hash: str
+    resolution_summary: str | None
+    resolved_at: datetime | None
+    closed_at: datetime | None
+    reopen_count: int
     revisions: list[Revision]
     # The complaint's own files; files on messages are on the messages.
     attachments: list[Attachment]
@@ -269,9 +273,11 @@ def get_complaint(complaint_id: int, _: User, conn: Conn) -> ComplaintDetail:
     complainant, the Complaint Authority, the department's Management and
     the assigned worker. Revisions stay visible (FR-SUB-09)."""
     complaint = overview(conn, complaint_id)
-    complaint["receipt_hash"] = conn.execute(
-        "SELECT receipt_hash FROM complaint WHERE complaint_id = %s", (complaint_id,)
-    ).fetchone()["receipt_hash"]
+    complaint |= conn.execute(
+        "SELECT receipt_hash, resolution_summary, resolved_at, closed_at, reopen_count"
+        " FROM complaint WHERE complaint_id = %s",
+        (complaint_id,),
+    ).fetchone()
     complaint["revisions"] = conn.execute(
         "SELECT r.revision_no, r.title, r.description, cat.name AS category_name, r.location,"
         "       r.edited_at"

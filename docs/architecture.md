@@ -206,3 +206,14 @@ the bottom with the date.
     needs only Docker and Node, also on Windows without `make`. The stack
     still runs in Docker (decision 4); the `Makefile` keeps the same targets
     for CI and for those who prefer it.
+18. **2026-12-04 · A re-review goes back to the queue.** SRS 4.2 lists
+    DISCARDED → UNDER_REVIEW, but UNDER_REVIEW needs a claiming reviewer and
+    BR-04 needs a *different* one. So a re-review returns the complaint to
+    SUBMITTED, and `claim_complaint` refuses the reviewer who discarded it.
+    A rejected fix reopens the same work order, so the same worker carries on.
+19. **2026-12-04 · One scheduler process for everything time-driven.** The
+    `worker` service (`backend/app/worker.py`) calls `run_timers()` every
+    minute: expired claims, auto-close, SLA warnings and escalation, the
+    daily log-chain check, and it sends queued notification emails. The
+    rules stay in the database; `run_timers` is SECURITY DEFINER and acts as
+    the SYSTEM actor.

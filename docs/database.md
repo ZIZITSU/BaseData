@@ -256,8 +256,12 @@ triggers, functions or procedures, owned by the backlog item listed.
 | Amendments only after review starts, never edited; 5 more files in all (FR-SUB-11) | `add_amendment`, `edit_comment`, `trg_attachment_limit` | done (S2-02) |
 | At most 3 files per message; voice only on the complaint (FR-COM-04) | `trg_attachment_limit`, `fk_attachment_comment` | done (S2-05) |
 | Making a complaint private needs a reason, is logged (FR-REV-06) | `make_complaint_private` | done (S2-02) |
-| Only valid status transitions (FR-SLA-01, 4.2) | `can_transition`, `trg_status_guard` | S3-01 |
-| Reopen within 7 days, at most twice (BR-05) | `reopen_complaint` | S3-01 |
+| Only valid status transitions (FR-SLA-01, 4.2); CLOSED is read-only (FR-RES-04) | `can_transition`, `trg_status_guard` (0024) | done (S3-01) |
+| Reopen within 7 days, at most twice by the complainant, with a reason (BR-05) | `reopen_complaint` | done (S3-01) |
+| Accept a fix (with a summary) or reject it (with a reason) (FR-RES-01); no resolving your own complaint (BR-11) | `resolve_complaint` | done (S3-01) |
+| Priority raised by reviewers or Management, lowered only by Management with a note (BR-12) | `set_priority` | done (S3-01) |
+| One re-review, within 7 days of the discard, by a different reviewer (BR-04) | `request_re_review`, `claim_complaint` | done (S3-01) |
+| Auto-close 7 days after RESOLVED (BR-09) | `close_resolved_complaints` (via `run_timers`) | done (S3-01) |
 | SLA deadlines and escalation (4.4) | `compute_due_at`, `sla_used_pct`, `escalate_overdue` | S3-02 |
 | Log is append-only and hash-chained (FR-AUD-02/03) | `trg_log_locked`, `trg_log_hash`, `trg_audit` | S3-03 |
 | Upvote once, not your own, public only (FR-PUB-04) | trigger; `trg_upvote_count` keeps `upvote_count` | S4-01 |
@@ -302,6 +306,11 @@ Every one has pgTAP tests (`db/tests/0006`–`0013`).
 | `start_work_order`, `mark_work_order_fixed`, `lock_own_work_order` | procedure, functions | Worker starts, then marks fixed with a note (AWAITING_VERIFICATION) | S2-04 |
 | `add_comment`, `add_amendment`, `edit_comment`, `add_comment_attachment` | functions, procedure | Thread messages, internal notes, amendments, their files | S2-05, S2-02 |
 | `complaint_thread`, `user_label`, `check_message_body` | functions (`user_label` definer) | The thread as the caller may see it | S2-05 |
+| `can_transition`, `trg_status_guard` | function, BEFORE trigger | The state table of SRS 4.2; CLOSED read-only | S3-01 |
+| `resolve_complaint`, `confirm_resolution`, `reopen_complaint` | procedures | Verify a fix, confirm (CLOSED), reopen | S3-01 |
+| `set_priority`, `request_re_review` | procedures | BR-12 priority changes; BR-04 re-review | S3-01 |
+| `department_manager`, `check_status_note` | functions (`department_manager` definer) | Least-busy manager; status note rules | S3-01 |
+| `close_resolved_complaints`, `run_timers` | procedures (definer, cursor) | Auto-close; every timer, called by the scheduler each minute | S3-01 |
 
 ## Routine roadmap
 

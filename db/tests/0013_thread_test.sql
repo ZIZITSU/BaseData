@@ -11,10 +11,13 @@ INSERT INTO app_user (institution_id, username, full_name, email, role) VALUES
 UPDATE app_user SET status = 'ACTIVE', password_hash = 'test' WHERE institution_id IS NOT NULL;
 
 -- The fixture complaint, approved to Facilities and assigned to worker_a,
--- filed anonymously.
+-- filed anonymously. (Set up directly: triggers, including the status
+-- guard, are off while session_replication_role is replica.)
+SET LOCAL session_replication_role = replica;
 UPDATE complaint SET status = 'ASSIGNED', department_id = pg_temp.dept('TUA', 'Facilities'), is_anonymous = true,
                      responsible_user_id = pg_temp.usr('worker_a')
 WHERE public_ref = 'TUA-2026-000001';
+SET LOCAL session_replication_role = DEFAULT;
 INSERT INTO work_order (institution_id, complaint_id, worker_id, assigned_by_id, task_description, priority)
 VALUES (pg_temp.inst('TUA'), pg_temp.cmp('TUA-2026-000001'), pg_temp.usr('worker_a'), pg_temp.usr('manager_a'),
         'Fix the fan', 'MEDIUM');

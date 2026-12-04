@@ -3,11 +3,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AttachmentList } from "@/components/attachment-list";
+import { PriorityButton, ReReviewButton, ResolutionActions, UpdateStatusButton } from "@/components/status-actions";
 import { Badge, StatusPill } from "@/components/status-pill";
 import { apiGet, getCurrentUser } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { DISCARD_REASONS, PRIORITY_LABELS, ROLE_LABELS, STATUS_NAMES, type ComplaintDetail } from "@/lib/types";
-import { card, textLink } from "@/lib/ui";
+import { card, secondaryButton, textLink } from "@/lib/ui";
 
 import { ComplaintActions } from "../complaint-actions";
 import { MakePrivate } from "./make-private";
@@ -66,6 +67,18 @@ async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["pa
           {discarded.note ? <p className="whitespace-pre-line break-words">{discarded.note}</p> : null}
         </section>
       ) : null}
+
+      {complaint.resolution_summary ? (
+        <section className="flex flex-col gap-1 rounded-xl bg-resolved-bg px-4 py-3 text-resolved-fg">
+          <h2 className="font-semibold">Resolution</h2>
+          <p className="whitespace-pre-line break-words">{complaint.resolution_summary}</p>
+          {isComplainant && complaint.status === "RESOLVED" ? (
+            <p className="text-sm">Is the problem solved? If you do nothing, the complaint closes 7 days after it was resolved.</p>
+          ) : null}
+        </section>
+      ) : null}
+      {isComplainant && complaint.status === "RESOLVED" ? <ResolutionActions complaint={complaint} /> : null}
+      {isComplainant && complaint.status === "DISCARDED" ? <ReReviewButton complaint={complaint} /> : null}
 
       <p className="whitespace-pre-line break-words">{complaint.description}</p>
 
@@ -136,8 +149,19 @@ async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["pa
       {isComplainant && complaint.status === "SUBMITTED" ? (
         <ComplaintActions complaintId={complaint.complaint_id} publicRef={complaint.public_ref} />
       ) : null}
-      {user.role === "AUTHORITY" && complaint.visibility === "PUBLIC" ? (
-        <MakePrivate complaintId={complaint.complaint_id} publicRef={complaint.public_ref} />
+      {user.role === "AUTHORITY" || user.role === "MANAGEMENT" ? (
+        <div className="flex flex-wrap gap-3">
+          {user.role === "MANAGEMENT" ? <UpdateStatusButton complaint={complaint} className={`${secondaryButton} py-2 text-sm`} /> : null}
+          <PriorityButton
+            complaint={complaint}
+            current={complaint.priority}
+            canLower={user.role === "MANAGEMENT"}
+            className={`${secondaryButton} py-2 text-sm`}
+          />
+          {user.role === "AUTHORITY" && complaint.visibility === "PUBLIC" ? (
+            <MakePrivate complaintId={complaint.complaint_id} publicRef={complaint.public_ref} />
+          ) : null}
+        </div>
       ) : null}
 
       <Thread complaintId={complaint.complaint_id} messages={complaint.messages} isStaff={!isComplainant} isOpen={isOpen} />

@@ -4,7 +4,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
 \ir fixtures.psql
 
-SELECT plan(43);
+SELECT plan(44);
 
 -- Inserts a TUA complaint by student_a; tests override one value at a time.
 CREATE FUNCTION pg_temp.add_complaint(
@@ -96,11 +96,13 @@ SELECT lives_ok($$UPDATE complaint SET status = 'APPROVED', department_id = pg_t
   'APPROVED with a department is accepted');
 SELECT throws_like($$UPDATE complaint SET status = 'RESOLVED' WHERE public_ref = 'TUA-2026-000001'$$,
   '%"ck_complaint_resolved_at"%', 'RESOLVED needs resolved_at');
-SELECT throws_like($$UPDATE complaint SET status = 'CLOSED', resolved_at = now() WHERE public_ref = 'TUA-2026-000001'$$,
+SELECT lives_ok($$UPDATE complaint SET status = 'RESOLVED', resolved_at = now() WHERE public_ref = 'TUA-2026-000001'$$,
+  'RESOLVED with resolved_at is accepted');
+SELECT throws_like($$UPDATE complaint SET status = 'CLOSED' WHERE public_ref = 'TUA-2026-000001'$$,
   '%"ck_complaint_closed_at"%', 'CLOSED needs closed_at');
 SELECT throws_like($$UPDATE complaint SET closed_at = now() WHERE public_ref = 'TUA-2026-000001'$$,
   '%"ck_complaint_closed_at"%', 'only a CLOSED complaint has closed_at');
-SELECT lives_ok($$UPDATE complaint SET status = 'CLOSED', resolved_at = now(), closed_at = now()
+SELECT lives_ok($$UPDATE complaint SET status = 'CLOSED', closed_at = now()
                   WHERE public_ref = 'TUA-2026-000001'$$,
   'CLOSED with both timestamps is accepted');
 
@@ -109,11 +111,13 @@ SELECT throws_like($$SELECT pg_temp.add_complaint('TUA-2026-000050', p_category 
   '%"fk_complaint_category"%', 'a complaint cannot use another institution''s category');
 SELECT throws_like($$SELECT pg_temp.add_complaint('TUA-2026-000051', p_complainant => pg_temp.usr('student_b'))$$,
   '%"fk_complaint_complainant"%', 'the complainant must belong to the complaint''s institution');
-SELECT throws_like($$UPDATE complaint SET department_id = pg_temp.dept('TUB', 'Facilities') WHERE public_ref = 'TUA-2026-000001'$$,
+-- (The fixture complaint is CLOSED, so read-only, by now: use a new one.)
+SELECT pg_temp.add_complaint('TUA-2026-000052');
+SELECT throws_like($$UPDATE complaint SET department_id = pg_temp.dept('TUB', 'Facilities') WHERE public_ref = 'TUA-2026-000052'$$,
   '%"fk_complaint_department"%', 'the department must belong to the complaint''s institution');
-SELECT throws_like($$UPDATE complaint SET claimed_by_id = pg_temp.usr('student_b') WHERE public_ref = 'TUA-2026-000001'$$,
+SELECT throws_like($$UPDATE complaint SET claimed_by_id = pg_temp.usr('student_b') WHERE public_ref = 'TUA-2026-000052'$$,
   '%"fk_complaint_claimed_by"%', 'the claiming reviewer must belong to the complaint''s institution');
-SELECT throws_like($$UPDATE complaint SET responsible_user_id = pg_temp.usr('worker_b') WHERE public_ref = 'TUA-2026-000001'$$,
+SELECT throws_like($$UPDATE complaint SET responsible_user_id = pg_temp.usr('worker_b') WHERE public_ref = 'TUA-2026-000052'$$,
   '%"fk_complaint_responsible_user"%', 'the responsible user must belong to the complaint''s institution');
 
 -- complaint_revision
