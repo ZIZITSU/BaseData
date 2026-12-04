@@ -36,7 +36,7 @@ Status values: `Todo`, `In progress`, `Done`. Keep them current; the
 | S2-04 | Management dashboard (stat bar, complaint table, quick actions) and worker task list (start, add notes and photos, mark fixed) | Eshad Bin Reza | High | Sprint 2 | Done |
 | S2-05 | Private complaint thread for the complainant, reviewer, Management and worker (editable for 5 minutes, shows "Complainant" when anonymous) | Abrar Faiyaz | High | Sprint 2 | Done |
 | S3-01 | Complaint lifecycle: state-machine guard (trg_status_guard, can_transition), Update Status dialog, accept or reject a fix, confirm or reopen within 7 days (reopen_complaint), auto-close after 7 days | Zahin Ahmed | High | Sprint 3 | Done |
-| S3-02 | SLA engine: SLA hours per category and priority with a working calendar, compute_due_at, warning at 75% (sla_used_pct), escalate_overdue on breach | Mahir Labib | High | Sprint 3 | Todo |
+| S3-02 | SLA engine: SLA hours per category and priority with a working calendar, compute_due_at, warning at 75% (sla_used_pct), escalate_overdue on breach | Mahir Labib | High | Sprint 3 | Done |
 | S3-03 | Append-only, SHA-256 hash-chained action log (trg_audit, trg_log_locked, trg_log_hash), daily verify_log_chain with alerts, and a complaint timeline built from the log | Abrar Faiyaz | High | Sprint 3 | Todo |
 | S3-04 | In-app notifications (bell, unread count) and email for every event in the notification table, plus live dashboard updates within 5 seconds | Eshad Bin Reza | High | Sprint 3 | Todo |
 | S3-05 | Hide private complaints from everyone out of scope and anonymous complainants from Management, workers and the public; index audit queries to return within 3 s | Mueej Al Basit | High | Sprint 3 | Todo |

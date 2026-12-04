@@ -7,7 +7,7 @@ import { useState, type FormEvent } from "react";
 import { Dialog } from "@/components/dialog";
 import { Field, fieldAria } from "@/components/field";
 import { FormAlert } from "@/components/form-alert";
-import { Badge } from "@/components/status-pill";
+import { Badge, SlaBadge } from "@/components/status-pill";
 import { apiSend } from "@/lib/client-api";
 import { formatDateTime } from "@/lib/format";
 import {
@@ -120,6 +120,8 @@ export function ReviewPanel({
                       : isMine
                         ? `Yours until ${formatDateTime(complaint.claim_expires_at!)}`
                         : `${complaint.claimed_by_name} is reviewing`}
+                    <br />
+                    <SlaBadge usedPct={complaint.sla_used_pct} dueAt={complaint.review_due_at} />
                   </td>
                   <td className="py-2.5 text-right whitespace-nowrap">
                     {complaint.status === "SUBMITTED" ? (

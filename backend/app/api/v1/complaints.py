@@ -97,6 +97,9 @@ class Overview(BaseModel):
     assignee_name: str | None
     review_due_at: datetime | None
     resolution_due_at: datetime | None
+    escalation_level: int
+    # Share of the running phase's SLA used (S3-02); None when none runs.
+    sla_used_pct: float | None
     upvote_count: int
     message_count: int
     created_at: datetime

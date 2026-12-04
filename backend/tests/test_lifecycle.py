@@ -164,3 +164,26 @@ def test_the_scheduler_closes_old_resolutions(sign_in, world, owner):
     )
     worker.run_once()
     assert status_of(owner, complaint_id) == "CLOSED"
+
+
+def test_overdue_complaints_escalate_to_the_admin(sign_in, world, owner):
+    complaint_id = file_complaint(sign_in, world)
+    approve(sign_in, complaint_id)
+    manager = sign_in("manager_a")
+    row = manager.get(f"{API}/manage/complaints").json()["complaints"][0]
+    assert row["sla_used_pct"] is not None and row["escalation_level"] == 0
+
+    # Unassigned long after its deadline: level 1, then level 2 four
+    # working hours after level 1.
+    owner.execute(
+        "UPDATE complaint SET sla_started_at = now() - interval '60 days',"
+        " resolution_due_at = now() - interval '40 days', escalation_level = 1,"
+        " escalated_at = now() - interval '30 days' WHERE complaint_id = %s",
+        (complaint_id,),
+    )
+    worker.run_once()
+
+    admin = sign_in("admin_a")
+    escalations = admin.get(f"{API}/admin/escalations").json()
+    assert [e["complaint_id"] for e in escalations] == [complaint_id]
+    assert manager.get(f"{API}/admin/escalations").status_code == 403

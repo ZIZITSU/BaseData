@@ -3,6 +3,7 @@ FR-TEN-04/05/07/08). Every routine in 0014_admin_routines checks the role
 itself; the read endpoints call require_role first for the same reason.
 """
 
+from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, status
@@ -229,3 +230,19 @@ def update_user(user_id: int, body: StaffChange, _: User, conn: Conn) -> None:
 def deactivate_user(user_id: int, _: User, conn: Conn) -> None:
     """The account can no longer sign in; its records stay (FR-TEN-08)."""
     conn.execute("SELECT deactivate_user(%s)", (user_id,))
+
+
+class Escalation(BaseModel):
+    complaint_id: int
+    public_ref: str
+    title: str
+    department_name: str | None
+    status: str
+    priority: str
+    escalated_at: datetime | None
+
+
+@router.get("/escalations")
+def list_escalations(_: User, conn: Conn) -> list[Escalation]:
+    """Complaints at escalation level 2, still open (S3-02; SRS 4.4)."""
+    return conn.execute("SELECT * FROM escalated_complaints()").fetchall()

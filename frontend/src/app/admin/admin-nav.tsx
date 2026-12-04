@@ -9,6 +9,7 @@ const ITEMS = [
   { href: "/admin", label: "Users and invitations" },
   { href: "/admin/departments", label: "Departments" },
   { href: "/admin/categories", label: "Categories" },
+  { href: "/admin/escalations", label: "Escalations" },
 ] as const;
 
 export function AdminNav() {

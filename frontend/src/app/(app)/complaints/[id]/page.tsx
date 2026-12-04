@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { AttachmentList } from "@/components/attachment-list";
 import { PriorityButton, ReReviewButton, ResolutionActions, UpdateStatusButton } from "@/components/status-actions";
-import { Badge, StatusPill } from "@/components/status-pill";
+import { Badge, SlaBadge, StatusPill } from "@/components/status-pill";
 import { apiGet, getCurrentUser } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { DISCARD_REASONS, PRIORITY_LABELS, ROLE_LABELS, STATUS_NAMES, type ComplaintDetail } from "@/lib/types";
@@ -98,6 +98,18 @@ async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["pa
             <dd>{complaint.complainant_name ?? "Anonymous"}</dd>
             <dt className="text-muted">Priority</dt>
             <dd>{PRIORITY_LABELS[complaint.priority]}</dd>
+            {complaint.sla_used_pct !== null ? (
+              <>
+                <dt className="text-muted">SLA</dt>
+                <dd className="flex flex-wrap items-center gap-2">
+                  <SlaBadge usedPct={complaint.sla_used_pct} dueAt={complaint.resolution_due_at ?? complaint.review_due_at} />
+                  {(complaint.resolution_due_at ?? complaint.review_due_at)
+                    ? `due ${formatDateTime((complaint.resolution_due_at ?? complaint.review_due_at)!)}`
+                    : null}
+                  {complaint.escalation_level > 0 ? <Badge>Escalated, level {complaint.escalation_level}</Badge> : null}
+                </dd>
+              </>
+            ) : null}
           </>
         ) : null}
         {complaint.department_name ? (

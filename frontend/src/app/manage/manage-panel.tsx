@@ -7,7 +7,7 @@ import { Dialog } from "@/components/dialog";
 import { Field, fieldAria } from "@/components/field";
 import { FormAlert } from "@/components/form-alert";
 import { PriorityButton, UpdateStatusButton } from "@/components/status-actions";
-import { Badge, StatusPill } from "@/components/status-pill";
+import { Badge, SlaBadge, StatusPill } from "@/components/status-pill";
 import { apiRead } from "@/lib/client-api";
 import { formatDateTime } from "@/lib/format";
 import { PRIORITY_LABELS, STATUS_NAMES, type EligibleWorker, type ManageDashboard, type Overview } from "@/lib/types";
@@ -121,6 +121,7 @@ export function ManagePanel({ dashboard }: { dashboard: ManageDashboard }) {
                   <span className="flex flex-wrap items-center gap-1.5">
                     <StatusPill status={complaint.status} />
                     <span className="text-sm text-muted">{STATUS_NAMES[complaint.status]}</span>
+                    <SlaBadge usedPct={complaint.sla_used_pct} dueAt={complaint.resolution_due_at ?? complaint.review_due_at} />
                   </span>
                 </td>
                 <td className="py-2.5">

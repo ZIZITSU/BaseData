@@ -53,7 +53,7 @@ class Unassignment(BaseModel):
 def dashboard(_: User, conn: Conn) -> Dashboard:
     """FR-RPT-04: the complaints routed to the manager's department, newest
     first, with the stat bar. "Breached": past the resolution deadline and
-    not yet resolved (deadlines are set from S3-02 on)."""
+    not yet resolved."""
     conn.execute("SELECT require_role('MANAGEMENT')")
     department = conn.execute(
         "SELECT d.name FROM department d JOIN app_user u ON u.department_id = d.department_id"

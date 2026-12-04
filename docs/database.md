@@ -118,8 +118,11 @@ These are deliberate; change them only with the team's agreement.
     report. (Exception: `uq_work_order_one_active` is a rule, not a speed-up.)
 11. **`entry_hash` and `prev_hash` are nullable for now.** `trg_log_hash`
     (S3-03) fills them; the same migration makes them `NOT NULL`.
-12. **`review_due_at` and `resolution_due_at` are nullable for now.**
-    `compute_due_at` (S3-02) fills them.
+12. **`review_due_at` and `resolution_due_at` stay nullable.** Each is set
+    when its phase starts (`trg_complaint_sla`, 0025): review on filing or
+    re-review, resolution on approval or reopen. `sla_started_at` marks the
+    start of the running phase; `sla_warned_at` and `escalated_at` make the
+    75% warning and each escalation level happen once per phase.
 
 ## Roles, row-level security and the request context
 
@@ -262,7 +265,7 @@ triggers, functions or procedures, owned by the backlog item listed.
 | Priority raised by reviewers or Management, lowered only by Management with a note (BR-12) | `set_priority` | done (S3-01) |
 | One re-review, within 7 days of the discard, by a different reviewer (BR-04) | `request_re_review`, `claim_complaint` | done (S3-01) |
 | Auto-close 7 days after RESOLVED (BR-09) | `close_resolved_complaints` (via `run_timers`) | done (S3-01) |
-| SLA deadlines and escalation (4.4) | `compute_due_at`, `sla_used_pct`, `escalate_overdue` | S3-02 |
+| SLA deadlines and escalation (4.4; FR-SLA-04/05/06): calendar hours for Urgent and sensitive, working hours otherwise; warning at 75%; level 1 at 100% (+1 priority), level 2 at 150% or unassigned 4 working hours after level 1; never reassigns | `sla_hours`, `compute_due_at`, `working_hours_between`, `sla_used_pct`, `trg_complaint_sla`, `escalate_overdue` (from `run_timers`), `escalated_complaints` (0025) | done (S3-02) |
 | Log is append-only and hash-chained (FR-AUD-02/03) | `trg_log_locked`, `trg_log_hash`, `trg_audit` | S3-03 |
 | Upvote once, not your own, public only (FR-PUB-04) | trigger; `trg_upvote_count` keeps `upvote_count` | S4-01 |
 
@@ -333,6 +336,9 @@ all have one).
 | `worker_load` | function | Open orders weighted by priority (Urgent 3, High 2, Medium 1, Low 1) | Mahir Labib | S2-03 |
 | `suggest_worker` | function | Least-loaded eligible worker | Mahir Labib | S2-03 |
 | `sla_used_pct` | function | Share of SLA time used | Mahir Labib | S3-02 |
+| `sla_hours`, `sla_uses_calendar`, `working_hours_between` | functions | Policy hours (category, parent, default); which clock; elapsed working hours | Mahir Labib | S3-02 |
+| `trg_complaint_sla` | BEFORE trigger | Set the deadline when a phase starts | Mahir Labib | S3-02 |
+| `escalated_complaints` | function (definer) | Level-2 escalations for the admin | Mahir Labib | S3-02 |
 | `can_transition` | function | Is this status change allowed? | Zahin Ahmed | S3-01 |
 | `verify_log_chain` | function | First tampered log entry | Abrar Faiyaz | S3-03 |
 | `trg_status_guard` | BEFORE trigger | Block invalid status moves | Zahin Ahmed | S3-01 |

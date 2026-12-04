@@ -91,6 +91,9 @@ export type Overview = {
   assignee_name: string | null;
   review_due_at: string | null;
   resolution_due_at: string | null;
+  escalation_level: number;
+  /** Share of the running phase's SLA used (S3-02); null when none runs. */
+  sla_used_pct: number | null;
   upvote_count: number;
   message_count: number;
   created_at: string;
@@ -242,4 +245,15 @@ export const ROLE_LABELS: Record<Role, string> = {
   WORKER: "Worker",
   INSTITUTION_ADMIN: "Institution Admin",
   PLATFORM_OPERATOR: "Platform Operator",
+};
+
+/** GET /admin/escalations (S3-02). */
+export type Escalation = {
+  complaint_id: number;
+  public_ref: string;
+  title: string;
+  department_name: string | null;
+  status: string;
+  priority: Priority;
+  escalated_at: string | null;
 };

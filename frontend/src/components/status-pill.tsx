@@ -1,3 +1,5 @@
+import { formatDateTime } from "@/lib/format";
+
 // Status as a coloured pill with its label (UI-02, docs/ui-guidelines.md).
 
 const STATUS_STYLES: Record<string, { label: string; className: string }> = {
@@ -26,6 +28,19 @@ export function Badge({ children }: { children: React.ReactNode }) {
   return (
     <span className="inline-flex rounded-full border border-line px-2.5 py-0.5 text-xs font-medium text-muted">
       {children}
+    </span>
+  );
+}
+
+// SLA time used (SRS 4.4, ui-guidelines): plain under 75%, amber from 75%,
+// red once breached. Always as text, never colour alone.
+export function SlaBadge({ usedPct, dueAt }: { usedPct: number | null; dueAt: string | null }) {
+  if (usedPct === null) return null;
+  const tone = usedPct >= 100 ? "text-danger" : usedPct >= 75 ? "text-pending-fg" : "text-muted";
+  const label = usedPct >= 100 ? "SLA breached" : `SLA ${Math.round(usedPct)}% used`;
+  return (
+    <span className={`text-xs font-semibold whitespace-nowrap ${tone}`} title={dueAt ? `Due ${formatDateTime(dueAt)}` : undefined}>
+      {label}
     </span>
   );
 }

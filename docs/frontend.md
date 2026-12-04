@@ -42,6 +42,7 @@ Build each route in the sprint whose backlog item needs it. Built so far
 | `/complaints/[id]/edit` | Edit before review | complainant | S1-05 ✓ |
 | `/profile` | Profile, sign out (everywhere) | all | S1-02 ✓ (counters S4-02) |
 | `/admin`, `/admin/departments`, `/admin/categories` | Admin console | Institution Admin | S1-01 ✓ |
+| `/admin/escalations` | Level-2 SLA escalations | Institution Admin | S3-02 ✓ |
 | `/platform` | Institutions | Platform Operator | S1-01 ✓ |
 | `/public` | Public feed | members | S4-01 |
 | `/emergency` | Emergency contacts | members | S4-03 |
