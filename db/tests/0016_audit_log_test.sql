@@ -4,6 +4,9 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 \ir fixtures.psql
 
 SELECT plan(30);
+-- Run trg_notify (deferred to commit) at once, so TRUNCATE below finds no
+-- pending trigger events.
+SET CONSTRAINTS ALL IMMEDIATE;
 
 UPDATE app_user SET status = 'ACTIVE', password_hash = 'test' WHERE institution_id IS NOT NULL;
 UPDATE category SET default_department_id = pg_temp.dept('TUA', 'Facilities') WHERE category_id = pg_temp.cat('TUA', 'Electrical');
@@ -52,24 +55,29 @@ SELECT throws_ok($$TRUNCATE action_log CASCADE$$, '42501', NULL, 'nor empty the 
 SELECT throws_ok($$SELECT pg_temp.exec_as('admin_a', 'DELETE FROM action_log')$$, '42501', NULL,
   'the API role has no DELETE at all');
 
--- verify_log_chain finds tampering done around the triggers
+-- verify_log_chain finds tampering done around the triggers. Each tamper
+-- is undone with ROLLBACK TO SAVEPOINT; the results are kept in psql
+-- variables and tested afterwards (a rollback would also undo pgTAP's
+-- record of a test).
+SELECT log_id AS approved_id FROM action_log WHERE complaint_id = (SELECT id FROM f) AND action_type = 'APPROVED' \gset
 SAVEPOINT tamper;
 SET LOCAL session_replication_role = replica;
-CREATE TEMP TABLE t AS SELECT log_id FROM action_log WHERE complaint_id = (SELECT id FROM f) AND action_type = 'APPROVED';
-UPDATE action_log SET details = '{"note": "rewritten"}' WHERE log_id = (SELECT log_id FROM t);
+UPDATE action_log SET details = '{"note": "rewritten"}' WHERE log_id = :approved_id;
 SET LOCAL session_replication_role = DEFAULT;
-SELECT is(verify_log_chain(pg_temp.inst('TUA')), (SELECT log_id FROM t), 'a rewritten entry is found');
-SELECT is(pg_temp.value_as('admin_a', 'SELECT broken_log_id FROM check_log_chain()'), (SELECT log_id FROM t)::text,
-  'and reported to the Institution Admin''s check');
+SELECT verify_log_chain(pg_temp.inst('TUA')) AS found_rewrite,
+       pg_temp.value_as('admin_a', 'SELECT broken_log_id FROM check_log_chain()') AS admin_found \gset
 ROLLBACK TO SAVEPOINT tamper;
+SELECT is(:'found_rewrite'::text, :'approved_id'::text, 'a rewritten entry is found');
+SELECT is(:'admin_found'::text, :'approved_id'::text, 'and reported to the Institution Admin''s check');
 
 SAVEPOINT tamper;
 SET LOCAL session_replication_role = replica;
 DELETE FROM action_log WHERE log_id = (SELECT log_id FROM action_log WHERE complaint_id = (SELECT id FROM f)
                                        ORDER BY log_id DESC OFFSET 1 LIMIT 1);
 SET LOCAL session_replication_role = DEFAULT;
-SELECT isnt(verify_log_chain(pg_temp.inst('TUA')), NULL, 'a deleted entry breaks the chain');
+SELECT verify_log_chain(pg_temp.inst('TUA')) IS NOT NULL AS found_delete \gset
 ROLLBACK TO SAVEPOINT tamper;
+SELECT ok(:'found_delete'::boolean, 'a deleted entry breaks the chain');
 
 -- check_log_chain, check_log_chains_daily (FR-AUD-04/05)
 SELECT results_eq($$SELECT pg_temp.value_as('admin_a', 'SELECT row(broken_log_id IS NULL, head_hash = (SELECT entry_hash FROM action_log ORDER BY log_id DESC LIMIT 1))::text FROM check_log_chain()')$$,
@@ -113,9 +121,9 @@ SAVEPOINT tamper;
 SET LOCAL session_replication_role = replica;
 UPDATE complaint_revision SET description = 'The socket by the door sparks when used.' WHERE complaint_id = (SELECT id FROM f) AND revision_no = 1;
 SET LOCAL session_replication_role = DEFAULT;
-SELECT is((SELECT is_unchanged FROM verify_receipt((SELECT ref FROM f), (SELECT hash FROM f))), false,
-  'a changed original is reported');
+SELECT is_unchanged AS receipt_ok FROM verify_receipt((SELECT ref FROM f), (SELECT hash FROM f)) \gset
 ROLLBACK TO SAVEPOINT tamper;
+SELECT is(:'receipt_ok'::boolean, false, 'a changed original is reported');
 
 SELECT * FROM finish();
 ROLLBACK;

@@ -278,3 +278,19 @@ export type ChainCheck = {
   head_hash: string | null;
   broken_log_id: number | null;
 };
+
+/** GET /notifications (S3-04). */
+export type Inbox = {
+  unread_count: number;
+  latest_id: number | null;
+  email_optional_events: boolean;
+  items: {
+    notification_id: number;
+    complaint_id: number | null;
+    message: string;
+    link: string;
+    created_at: string;
+    read_at: string | null;
+    email_status: string;
+  }[];
+};

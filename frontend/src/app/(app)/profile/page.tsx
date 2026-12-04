@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { EmailPreference } from "@/components/email-preference";
 import { SignOutButtons } from "@/components/sign-out-buttons";
-import { getCurrentUser } from "@/lib/api";
-import { ROLE_LABELS } from "@/lib/types";
+import { apiGet, getCurrentUser } from "@/lib/api";
+import { ROLE_LABELS, type Inbox } from "@/lib/types";
 import { card } from "@/lib/ui";
 
 export const metadata: Metadata = { title: "Profile · ClearIssue" };
@@ -20,7 +21,7 @@ export default function ProfilePage() {
 }
 
 async function Profile() {
-  const user = await getCurrentUser();
+  const [user, inbox] = await Promise.all([getCurrentUser(), apiGet<Inbox>("/notifications")]);
   return (
     <>
       <dl className={`${card} grid grid-cols-[auto_1fr] gap-x-6 gap-y-2`}>
@@ -33,6 +34,10 @@ async function Profile() {
         <dt className="text-muted">Role</dt>
         <dd>{ROLE_LABELS[user.role]}</dd>
       </dl>
+      <section className={card}>
+        <h2 className="mb-3 font-semibold text-ink">Notifications</h2>
+        <EmailPreference initial={inbox.email_optional_events} />
+      </section>
       <SignOutButtons everywhere />
     </>
   );

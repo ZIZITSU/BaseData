@@ -98,3 +98,13 @@ Code:
 - `vercel-react-best-practices`: when writing components and data fetching.
 - `web-design-guidelines`: review every new screen with it before opening the
   PR (accessibility, forms, focus states, copy).
+
+## Notifications and live updates (S3-04)
+
+`components/notification-bell.tsx` sits in the header of the complainant
+frame and of every console. It polls `GET /notifications` every 5 seconds
+while the tab is visible (FR-NOT-02). When the newest notification id
+changes it calls `router.refresh()`, so the page's server data (dashboards,
+queues, the complaint) reloads without a page reload (FR-RPT-07). The email
+setting (FR-NOT-03) is on `/profile`.
+

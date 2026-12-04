@@ -222,3 +222,13 @@ the bottom with the date.
     matter for that action. A trigger on every table would log each change
     a second time with less meaning, so S3-03 adds the hash chain and the
     append-only lock but no audit trigger.
+21. **2026-12-04 · Notifications come from the action log, by polling.**
+    Every event in SRS Table 11 is already a log entry, so a trigger on
+    `action_log` (deferred to commit, so it sees the finished change) writes
+    the notifications; no routine has to remember to notify. The bell polls
+    every 5 seconds instead of keeping a WebSocket open: it meets the
+    5-second target, needs no extra server, and is easy to explain. The
+    scheduler sends emails every 5 seconds with retries decided in the
+    database. Security emails (new sign-in, lockout) are not part of this
+    yet; password-reset links already go by email.
+

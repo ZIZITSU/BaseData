@@ -12,6 +12,7 @@ from app.api.v1 import (
     health,
     lifecycle,
     manage,
+    notifications,
     platform,
     review,
     tasks,
@@ -29,3 +30,4 @@ router.include_router(platform.router)
 router.include_router(review.router)
 router.include_router(manage.router)
 router.include_router(tasks.router)
+router.include_router(notifications.router)

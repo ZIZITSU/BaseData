@@ -270,6 +270,7 @@ triggers, functions or procedures, owned by the backlog item listed.
 | SLA deadlines and escalation (4.4; FR-SLA-04/05/06): calendar hours for Urgent and sensitive, working hours otherwise; warning at 75%; level 1 at 100% (+1 priority), level 2 at 150% or unassigned 4 working hours after level 1; never reassigns | `sla_hours`, `compute_due_at`, `working_hours_between`, `sla_used_pct`, `trg_complaint_sla`, `escalate_overdue` (from `run_timers`), `escalated_complaints` (0025) | done (S3-02) |
 | Log is append-only and hash-chained (FR-AUD-02/03), verified daily and on demand (FR-AUD-04/05) | `trg_log_locked` (UPDATE, DELETE, TRUNCATE, for every role), `trg_log_hash`, `verify_log_chain`, `check_log_chain`, `check_log_chains_daily` (from `run_timers`), `log_chain_check` (0026). Every routine logs its own action with `log_action`, so there is no generic `trg_audit` | done (S3-03) |
 | Timeline filtered for the viewer (FR-AUD-08); public receipt check (FR-AUD-06) | `complaint_timeline`, `verify_receipt` (0026) | done (S3-03) |
+| Who is notified of what (FR-NOT-01, Table 11); never the actor; optional emails can be turned off, mandatory ones cannot (FR-NOT-03); email retries for 24 h, then FAILED (FR-NOT-05); a broken log chain alerts the admin (FR-AUD-04) | `trg_notify` (deferred to commit, reads the action log), `notify`, `complaint_reviewers`, `set_email_preference`, `take_notification_emails`, `email_result`, `record_chain_check` (0027) | done (S3-04) |
 | Upvote once, not your own, public only (FR-PUB-04) | trigger; `trg_upvote_count` keeps `upvote_count` | S4-01 |
 
 ## Routines built so far
@@ -351,6 +352,9 @@ all have one).
 | `check_log_chain`, `check_log_chains_daily`, `record_chain_check` | function, procedure | On-demand and daily chain checks | Abrar Faiyaz | S3-03 |
 | `complaint_timeline` | function (definer) | The log of one complaint, filtered for the viewer | Abrar Faiyaz | S3-03 |
 | `verify_receipt` | function (definer) | Public receipt check | Mahir Labib | S3-03 |
+| `trg_notify` | AFTER constraint trigger (deferred) | Notifications from each log entry | Eshad Bin Reza | S3-04 |
+| `take_notification_emails`, `email_result` | function, procedure | Email queue with back-off | Eshad Bin Reza | S3-04 |
+| `mark_notifications_read`, `set_email_preference` | procedures | Bell and email setting | Eshad Bin Reza | S3-04 |
 | `trg_upvote_count` | AFTER statement trigger | Recount upvotes | Mueej Al Basit | S4-01 |
 
 Course minimums (Lab 4 handout): 3 functions, 3 procedures with transaction
@@ -368,7 +372,7 @@ as a new migration with the item that first needs it:
 | Table | SRS | Item |
 |---|---|---|
 | `log_chain_check` | FR-AUD-04/05 | S3-03 ✓ (0026) |
-| `notification` | 6.2.4 | S3-04 |
+| `notification` | 6.2.4 | S3-04 ✓ (0027) |
 | `emergency_contact` | 6.2.4 | S4-03 |
 | `ai_classification` | 6.2.4 | S4-04 |
 

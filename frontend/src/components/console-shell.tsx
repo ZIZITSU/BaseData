@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { textLink } from "@/lib/ui";
 
+import { NotificationBell } from "./notification-bell";
 import { SignOutButtons } from "./sign-out-buttons";
 
 // Frame of the desktop staff consoles (wireframe 11): title bar with the
@@ -15,7 +16,10 @@ export function ConsoleShell({ title, children }: { title: string; children: Rea
           <p className="text-lg font-bold text-ink">
             <span translate="no">ClearIssue</span> · {title}
           </p>
-          <SignOutButtons />
+          <div className="flex items-center gap-3">
+            <NotificationBell />
+            <SignOutButtons />
+          </div>
         </div>
       </header>
       {children}

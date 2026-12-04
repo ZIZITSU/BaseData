@@ -28,11 +28,12 @@ class SentEmail:
 outbox: list[SentEmail] = []
 
 
-def send_email(to: str, subject: str, body: str) -> None:
+def send_email(to: str, subject: str, body: str) -> bool:
+    """Send one email; False if the mail server refused it or was unreachable."""
     settings = get_settings()
     if not settings.smtp_host:
         outbox.append(SentEmail(to, subject, body))
-        return
+        return True
 
     message = EmailMessage()
     message["From"] = settings.mail_from
@@ -44,3 +45,5 @@ def send_email(to: str, subject: str, body: str) -> None:
             smtp.send_message(message)
     except (OSError, smtplib.SMTPException):
         logger.exception("could not send email %r", subject)
+        return False
+    return True
