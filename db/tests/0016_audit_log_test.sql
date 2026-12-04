@@ -80,8 +80,9 @@ ROLLBACK TO SAVEPOINT tamper;
 SELECT ok(:'found_delete'::boolean, 'a deleted entry breaks the chain');
 
 -- check_log_chain, check_log_chains_daily (FR-AUD-04/05)
-SELECT results_eq($$SELECT pg_temp.value_as('admin_a', 'SELECT row(broken_log_id IS NULL, head_hash = (SELECT entry_hash FROM action_log ORDER BY log_id DESC LIMIT 1))::text FROM check_log_chain()')$$,
-  $$VALUES ('(t,t)')$$, 'the admin''s check records an intact chain and its head hash');
+SELECT results_eq($$SELECT pg_temp.value_as('admin_a', 'SELECT row(broken_log_id IS NULL, head_hash)::text FROM check_log_chain()')$$,
+  format('VALUES (%L)', row(true, (SELECT entry_hash FROM action_log WHERE institution_id = pg_temp.inst('TUA') ORDER BY log_id DESC LIMIT 1))::text),
+  'the admin''s check records an intact chain and its head hash');
 SELECT throws_ok($$SELECT pg_temp.value_as('manager_a', 'SELECT check_log_chain()')$$, '42501', NULL, 'only the admin checks on demand');
 SELECT is(pg_temp.value_as('admin_a', 'SELECT count(*) FROM log_chain_check'), '1', 'the admin reads the checks of their institution');
 SELECT is(pg_temp.value_as('manager_a', 'SELECT count(*) FROM log_chain_check'), '0', 'nobody else does');

@@ -34,8 +34,9 @@ and `docs/` are how context passes between sessions.
 - **No `WHEN OTHERS THEN NULL`**, no swallowed errors. Raise clear messages
   with explicit `ERRCODE`s.
 - **Parameterised SQL only** in Python (`%s` placeholders), never f-strings.
-- **Do not add indexes** beyond keys and rule-enforcing unique indexes before
-  S3-05/TH-03 (before/after `EXPLAIN ANALYZE` evidence is marked).
+- **Every new index needs before/after `EXPLAIN ANALYZE` evidence** on the
+  bulk data (`npm run seed:bulk`, `npm run explain`), recorded in
+  `docs/performance.md`. No index "just in case".
 - **Keep it simple and explainable.** Each member is examined in a viva on the
   code credited to them. Build only what the current backlog item needs; no
   speculative tables, columns, options or abstractions.
@@ -55,6 +56,8 @@ npm run format    # ruff format the API
 npm run migrate   # apply new migrations
 npm run reset-db  # wipe and rebuild the database from migrations + seeds
 npm run psql      # psql shell on the dev database
+npm run seed:bulk # add 50k complaints for performance work (after reset-db)
+npm run explain   # EXPLAIN ANALYZE of the main queries (docs/performance.md)
 make er-diagram   # regenerate docs/er-diagram.* after schema changes (needs graphviz)
 ```
 

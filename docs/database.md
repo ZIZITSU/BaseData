@@ -112,10 +112,10 @@ These are deliberate; change them only with the team's agreement.
 9. **Email domains are a table** (`institution_domain`), not `TEXT[]` on
    `institution`, for the same reasons, and so a domain belongs to one
    institution only.
-10. **No indexes beyond keys yet.** The course requires before/after
-    `EXPLAIN ANALYZE` evidence for the performance feature. Indexes are added
-    by S3-05 and TH-03 against 50k seeded rows, with the plans recorded in the
-    report. (Exception: `uq_work_order_one_active` is a rule, not a speed-up.)
+10. **Indexes only with evidence.** `0029_indexes.sql` adds the indexes
+    for the main screens and the audit queries, each measured before and
+    after on 50k seeded complaints (`docs/performance.md`). Besides keys,
+    `uq_work_order_one_active` is a rule, not a speed-up.
 11. **`entry_hash` and `prev_hash` are `NOT NULL` (0026).** `trg_log_hash`
     computes them, whatever the writer sends; the first entry of an
     institution chains to 64 zeros. `log_id` is drawn inside the trigger
@@ -174,9 +174,17 @@ designated sensitive-case reviewers, FR-REV-07); Management of the
 department it is routed to; a worker with a live work order on it. Every
 Sprint 2 routine checks this (`lock_accessible_complaint`), and
 `v_complaint_overview` lists only these complaints; out of scope looks the
-same as missing (`P0002`, 404). Staff can still read all the institution's
-complaint *rows* directly; moving this scope into the row-level policies is
-S3-05.
+same as missing (`P0002`, 404).
+
+**Privacy in the rows (S3-05, `0028`).** The complaint row policy is the
+working scope above plus the public feed (PUBLIC, APPROVED or later, not
+sensitive: FR-PUB-01/08), so no query can see a complaint out of scope.
+`v_complaint_in_scope` is the working scope alone; `can_access_complaint`
+and `v_complaint_overview` read it. Revisions, review decisions, work
+orders and log entries follow the working scope; public comments and the
+complaint's own photos follow the feed. The scope is written inline (in the
+policy and the view) with each per-user value in `(SELECT ...)`, so it is
+computed once per query (`docs/performance.md`).
 
 **Views** (`0022`, `security_invoker`, so the caller's row-level security
 applies): `v_complaint_overview`, one row per complaint the caller may work

@@ -83,6 +83,8 @@ Start here, in this order:
    (lifecycle, business rules, SLA, input rules). Full SRS in
    [docs/reference/](docs/reference/).
 6. [docs/backlog.md](docs/backlog.md): backlog items, owners and sprints.
+   [docs/performance.md](docs/performance.md): indexes and their
+   before/after `EXPLAIN ANALYZE` evidence on 50k complaints.
 7. [docs/coding-style.md](docs/coding-style.md),
    [docs/frontend.md](docs/frontend.md),
    [docs/ui-guidelines.md](docs/ui-guidelines.md),
