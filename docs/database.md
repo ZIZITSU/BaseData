@@ -279,7 +279,10 @@ triggers, functions or procedures, owned by the backlog item listed.
 | Log is append-only and hash-chained (FR-AUD-02/03), verified daily and on demand (FR-AUD-04/05) | `trg_log_locked` (UPDATE, DELETE, TRUNCATE, for every role), `trg_log_hash`, `verify_log_chain`, `check_log_chain`, `check_log_chains_daily` (from `run_timers`), `log_chain_check` (0026). Every routine logs its own action with `log_action`, so there is no generic `trg_audit` | done (S3-03) |
 | Timeline filtered for the viewer (FR-AUD-08); public receipt check (FR-AUD-06) | `complaint_timeline`, `verify_receipt` (0026) | done (S3-03) |
 | Who is notified of what (FR-NOT-01, Table 11); never the actor; optional emails can be turned off, mandatory ones cannot (FR-NOT-03); email retries for 24 h, then FAILED (FR-NOT-05); a broken log chain alerts the admin (FR-AUD-04) | `trg_notify` (deferred to commit, reads the action log), `notify`, `complaint_reviewers`, `set_email_preference`, `take_notification_emails`, `email_result`, `record_chain_check` (0027) | done (S3-04) |
-| Upvote once, not your own, public only (FR-PUB-04) | trigger; `trg_upvote_count` keeps `upvote_count` | S4-01 |
+| A complaint's rows follow the viewer's scope; the public feed shows PUBLIC, approved-or-later, non-sensitive complaints to every member; seeing a complaint in the feed is not working on it (FR-PRV-01/02, FR-PUB-01/08, BR-10) | `p_complaint_scope` (SELECT), `p_complaint_update`, `v_complaint_in_scope`, `can_access_complaint`, child-table policies (0028) | done (S3-05) |
+| Upvote once, not your own, feed complaints only (FR-PUB-04); trending at the institution's threshold | `upvote_complaint`, `uq_upvote_once`, `trg_upvote_count` (statement-level, transition table), `institution.upvote_threshold` (0031) | done (S4-01) |
+| Public comments 1–1000 characters on feed complaints (FR-PUB-05); anonymous authors stay anonymous (FR-PUB-03); the public timeline hides internal steps | `add_public_comment`, `public_author_name`, `v_public_feed`, `public_timeline`, `public_comments` (0031) | done (S4-01) |
+| Abuse reports once per reporter and target; only the Authority resolves them, with a note: hide the comment, make the complaint private, or dismiss (FR-PUB-06) | `report_abuse`, `uq_abuse_report_once`, `resolve_abuse_report`, `abuse_report` policy (0031) | done (S4-01) |
 
 ## Routines built so far
 
@@ -326,6 +329,7 @@ Every one has pgTAP tests (`db/tests/0006`–`0013`).
 | `set_priority`, `request_re_review` | procedures | BR-12 priority changes; BR-04 re-review | S3-01 |
 | `department_manager`, `check_status_note` | functions (`department_manager` definer) | Least-busy manager; status note rules | S3-01 |
 | `close_resolved_complaints`, `run_timers` | procedures (definer, cursor) | Auto-close; every timer, called by the scheduler each minute | S3-01 |
+| `in_public_feed`, `upvote_complaint`, `trg_upvote_count`, `add_public_comment`, `report_abuse`, `resolve_abuse_report`, `public_timeline`, `public_comments`, `public_author_name`, `v_public_feed` | functions, procedure, trigger, view | The public feed and its moderation (0031, tests in `0019`) | S4-01 |
 
 ## Routine roadmap
 
@@ -364,6 +368,8 @@ all have one).
 | `take_notification_emails`, `email_result` | function, procedure | Email queue with back-off | Eshad Bin Reza | S3-04 |
 | `mark_notifications_read`, `set_email_preference` | procedures | Bell and email setting | Eshad Bin Reza | S3-04 |
 | `trg_upvote_count` | AFTER statement trigger | Recount upvotes | Mueej Al Basit | S4-01 |
+| `upvote_complaint`, `add_public_comment`, `report_abuse`, `resolve_abuse_report` | procedure, functions | Feed actions and moderation | Mueej Al Basit | S4-01 |
+| `v_public_feed`, `public_timeline`, `public_comments` | view, functions (definer) | What the feed shows | Mueej Al Basit | S4-01 |
 
 Course minimums (Lab 4 handout): 3 functions, 3 procedures with transaction
 control, 3 triggers (at least one BEFORE, one AFTER, one statement-level), a
@@ -381,6 +387,7 @@ as a new migration with the item that first needs it:
 |---|---|---|
 | `log_chain_check` | FR-AUD-04/05 | S3-03 ✓ (0026) |
 | `notification` | 6.2.4 | S3-04 ✓ (0027) |
+| `abuse_report` | FR-PUB-06 | S4-01 ✓ (0031) |
 | `emergency_contact` | 6.2.4 | S4-03 |
 | `ai_classification` | 6.2.4 | S4-04 |
 

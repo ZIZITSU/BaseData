@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// Public feed (S4-01) joins these when it exists.
+// UI-01: Home, Public (the feed, S4-01), Profile.
 const ITEMS = [
   { href: "/", label: "Home" },
+  { href: "/public", label: "Public" },
   { href: "/profile", label: "Profile" },
 ];
 

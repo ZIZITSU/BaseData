@@ -46,7 +46,9 @@ Build each route in the sprint whose backlog item needs it. Built so far
 | `/admin/audit` | Hash-chain checks and head hash, verify now | Institution Admin | S3-03 ✓ |
 | `/check-receipt` | Public receipt check (no sign-in) | anyone | S3-03 ✓ |
 | `/platform` | Institutions | Platform Operator | S1-01 ✓ |
-| `/public` | Public feed | members | S4-01 |
+| `/public` | Public feed: search, filter by status and category, newest or most upvoted, "me too", trending badge | members (staff too) | S4-01 ✓ |
+| `/public/[id]` | Feed card, public timeline, comments, report a complaint or comment | members | S4-01 ✓ |
+| `/review/moderation` | Open abuse reports: hide comment, make private, dismiss (with a reason) | Complaint Authority | S4-01 ✓ |
 | `/emergency` | Emergency contacts | members | S4-03 |
 | `/review` | Review queue: claim, release, approve and route, discard | Complaint Authority | S2-01 ✓ |
 | `/manage` | Management dashboard: stat bar, filters, assign, reassign, unassign | Management | S2-04 ✓ |

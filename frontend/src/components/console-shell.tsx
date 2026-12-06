@@ -17,6 +17,9 @@ export function ConsoleShell({ title, children }: { title: string; children: Rea
             <span translate="no">ClearIssue</span> · {title}
           </p>
           <div className="flex items-center gap-3">
+            <Link href="/public" className={textLink}>
+              Public feed
+            </Link>
             <NotificationBell />
             <SignOutButtons />
           </div>

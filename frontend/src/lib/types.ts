@@ -94,6 +94,8 @@ export type Overview = {
   escalation_level: number;
   /** Share of the running phase's SLA used (S3-02); null when none runs. */
   sla_used_pct: number | null;
+  /** FR-PUB-04: upvotes at the institution's threshold. */
+  is_trending: boolean;
   upvote_count: number;
   message_count: number;
   created_at: string;
@@ -293,4 +295,55 @@ export type Inbox = {
     read_at: string | null;
     email_status: string;
   }[];
+};
+
+/** A card of the public feed (S4-01, GET /public/complaints). */
+export type FeedCard = {
+  complaint_id: number;
+  public_ref: string;
+  title: string;
+  description: string;
+  location: string | null;
+  display_status: "PENDING" | "IN_PROGRESS" | "RESOLVED";
+  category_id: number;
+  category_name: string;
+  department_name: string | null;
+  is_anonymous: boolean;
+  author_name: string | null;
+  is_mine: boolean;
+  upvote_count: number;
+  has_upvoted: boolean;
+  is_trending: boolean;
+  comment_count: number;
+  image_id: number | null;
+  created_at: string;
+};
+
+export type FeedPage = { items: FeedCard[]; has_more: boolean };
+
+export type FeedDetail = FeedCard & {
+  timeline: { created_at: string; new_status: string }[];
+  comments: {
+    comment_id: number;
+    body: string;
+    created_at: string;
+    author_name: string;
+    is_complainant: boolean;
+    is_mine: boolean;
+    is_hidden: boolean;
+    hidden_reason: string | null;
+  }[];
+};
+
+/** GET /moderation/reports (S4-01). */
+export type AbuseReport = {
+  report_id: number;
+  complaint_id: number;
+  public_ref: string;
+  title: string;
+  comment_id: number | null;
+  comment_body: string | null;
+  reason: string;
+  created_at: string;
+  report_count: number;
 };

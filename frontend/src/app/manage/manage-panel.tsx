@@ -114,6 +114,7 @@ export function ManagePanel({ dashboard }: { dashboard: ManageDashboard }) {
                   <Link href={`/complaints/${complaint.complaint_id}`} className={textLink}>
                     {complaint.title}
                   </Link>
+                  {complaint.is_trending ? <> <Badge>Trending · {complaint.upvote_count}</Badge></> : null}
                 </td>
                 <td className="py-2.5">{complaint.category_name}</td>
                 <td className="py-2.5">{PRIORITY_LABELS[complaint.priority]}</td>

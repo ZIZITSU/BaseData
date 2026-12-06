@@ -100,6 +100,8 @@ class Overview(BaseModel):
     escalation_level: int
     # Share of the running phase's SLA used (S3-02); None when none runs.
     sla_used_pct: float | None
+    # FR-PUB-04: upvotes at the institution's threshold.
+    is_trending: bool
     upvote_count: int
     message_count: int
     created_at: datetime

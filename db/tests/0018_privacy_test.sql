@@ -3,7 +3,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
 \ir fixtures.psql
 
-SELECT plan(22);
+SELECT plan(23);
 SET CONSTRAINTS ALL IMMEDIATE;
 
 INSERT INTO department (institution_id, name, type) VALUES (pg_temp.inst('TUA'), 'Library', 'ADMINISTRATIVE');
@@ -107,6 +107,9 @@ SELECT throws_ok(format('SELECT pg_temp.exec_as(%L, %L)', 'student_a2',
   'P0002', NULL, 'seeing a public complaint is not working on it');
 SELECT is(pg_temp.count_as('manager_lib', 'SELECT count(*) FROM v_complaint_overview'), 0,
   'and the staff screens list only complaints in scope');
+SELECT pg_temp.exec_as('student_a2', format('UPDATE complaint SET title = %L WHERE complaint_id = %s', 'Changed by someone else', (SELECT pub FROM k)));
+SELECT is((SELECT title::text FROM complaint WHERE complaint_id = (SELECT pub FROM k)), 'Broken window in hall 2',
+  'a member cannot change a complaint they only see in the feed');
 
 -- Log entries about no complaint
 SELECT pg_temp.exec_as('manager_a', 'SELECT log_action(''ACCESS_DENIED'', NULL, ''{"path": "/x"}'')');

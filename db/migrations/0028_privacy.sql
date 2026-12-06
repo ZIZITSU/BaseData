@@ -76,7 +76,7 @@ GRANT EXECUTE ON FUNCTION app_department_id(), app_is_sensitive_reviewer(), sens
 -- Each per-user value is wrapped in (SELECT ...) so PostgreSQL computes it
 -- once per query, not once per row (docs/performance.md).
 DROP POLICY p_complaint_tenant ON complaint;
-CREATE POLICY p_complaint_scope ON complaint
+CREATE POLICY p_complaint_scope ON complaint FOR SELECT
   USING (institution_id = (SELECT app_institution_id())
          AND (CASE (SELECT app_role())
                 WHEN 'COMPLAINANT' THEN complainant_id = (SELECT app_user_id())
@@ -88,7 +88,14 @@ CREATE POLICY p_complaint_scope ON complaint
               END
               -- The public feed (FR-PUB-01/08).
               OR (visibility = 'PUBLIC' AND is_public_status(status)
-                  AND category_id NOT IN (SELECT sensitive_category_ids()))))
+                  AND category_id NOT IN (SELECT sensitive_category_ids()))));
+-- Seeing a complaint in the feed is not working on it: changes need the
+-- working scope (can_access_complaint is a function, so this policy does
+-- not read complaint's own policies recursively).
+CREATE POLICY p_complaint_insert ON complaint FOR INSERT
+  WITH CHECK (institution_id = app_institution_id());
+CREATE POLICY p_complaint_update ON complaint FOR UPDATE
+  USING (institution_id = app_institution_id() AND can_access_complaint(complaint_id))
   WITH CHECK (institution_id = app_institution_id());
 
 CREATE VIEW v_complaint_in_scope WITH (security_invoker = true) AS
