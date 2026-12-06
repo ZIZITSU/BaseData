@@ -240,3 +240,23 @@ def test_password_reset_says_nothing_about_unknown_emails(client, world):
     assert client.post(f"{API}/forgot-password", json={"email": "ghost@tua.edu"}).status_code == 202
     response = client.get(f"{API}/token-info", params={"token": "made-up"})
     assert response.status_code == 404
+
+
+def test_sign_in_is_rate_limited_per_address(client, world):
+    """TH-03, NFR-SEC-06: 10 sign-in attempts a minute per address, wrong
+    passwords included."""
+    attempt = {"identifier": "student_a", "password": "wrong-pass-1"}
+    for _ in range(4):
+        assert client.post(f"{API}/sign-in", json=attempt).status_code == 401
+    other = {"identifier": "nobody", "password": "wrong-pass-1"}
+    for _ in range(6):
+        assert client.post(f"{API}/sign-in", json=other).status_code == 401
+    refused = client.post(f"{API}/sign-in", json=attempt)
+    assert (refused.status_code, refused.json()["detail"]) == (
+        429,
+        "Too many attempts. Please wait a few minutes and try again",
+    )
+    elsewhere = client.post(
+        f"{API}/sign-in", json=attempt, headers={"x-forwarded-for": "198.51.100.7"}
+    )
+    assert elsewhere.status_code == 401

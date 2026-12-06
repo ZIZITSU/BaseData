@@ -21,7 +21,7 @@ LANGUAGE sql AS $$
     p_primary, p_official, p_consent))::bigint
 $$;
 CREATE FUNCTION pg_temp.contact(p_name text) RETURNS emergency_contact LANGUAGE sql AS
-  $$ SELECT * FROM emergency_contact WHERE display_name = p_name $$;
+  $$ SELECT * FROM emergency_contact WHERE institution_id = pg_temp.inst('TUA') AND display_name = p_name $$;
 -- Duty hours that cover no time today in the institution's time zone.
 CREATE TEMP TABLE not_today AS
 SELECT jsonb_build_array(jsonb_build_object(
@@ -109,7 +109,7 @@ SELECT is((SELECT details ->> 'contact_id' FROM action_log WHERE action_type = '
 SELECT throws_ok(format('SELECT pg_temp.exec_as(%L, %L)', 'student_a',
                         format('CALL log_emergency_call(%s)', (pg_temp.contact('Always There')).emergency_contact_id)),
   'P0002', NULL, 'not for an inactive contact');
-SELECT is((SELECT count(*)::int FROM action_log WHERE action_type = 'CONFIG_CHANGED' AND details ->> 'entity' = 'emergency_contact'), 4,
+SELECT is((SELECT count(*)::int FROM action_log WHERE institution_id = pg_temp.inst('TUA') AND action_type = 'CONFIG_CHANGED' AND details ->> 'entity' = 'emergency_contact'), 4,
   'every add, change and deactivation is logged');
 
 SELECT * FROM finish();

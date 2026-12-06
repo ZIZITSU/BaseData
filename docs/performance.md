@@ -41,6 +41,8 @@ milliseconds.
 | Q8 FR-COM-01 | one complaint's thread | 6.263 ms | 0.047 ms |
 | Q9 FR-NOT-01 | the bell (newest 30 of one user) | 0.303 ms | 0.019 ms |
 | Q10 SRS 4.4 | open complaints the escalation job scans | 7.286 ms | 7.192 ms |
+| Q11 NFR-SEC-06 | one author's comments of the last 10 minutes (before every comment) | 4.880 ms | 0.059 ms (`ix_comment_author`, 0036) |
+| Q12 FR-RPT-08 | report R1 summary (ROLLUP) over all 50,000 complaints | 69.165 ms | no index (see below) |
 
 - Q1–Q2 are the audit queries of FR-AUD-07 ("within 3 s"): both now read a
   few index entries instead of scanning 238,000 log rows.
@@ -54,6 +56,13 @@ milliseconds.
   the planner did not use it, so it was not kept.
 - Q10 (the escalation job) reads about half of the table, all open
   complaints; a sequential scan is the right plan, so no index.
+- Q11 (TH-03) runs inside `trg_comment_rate_limit` on every new comment.
+  Without its own index the planner walked the whole `ix_comment_complaint`
+  index filtering on the author; `ix_comment_author (author_id,
+  created_at)` turns it into an index-only scan of a few entries.
+- Q12 (S4-02) counts every complaint of the institution by design, so it
+  reads them all; 69 ms on 50,000 complaints is well inside the report
+  refresh target (FR-RPT-09), and no index can avoid reading the rows.
 
 ## Row-level security cost (0028)
 
@@ -346,4 +355,46 @@ After:
    Rows Removed by Filter: 26832
  Planning Time: 0.051 ms
  Execution Time: 7.192 ms
+```
+
+### Q11 NFR-SEC-06: one author's comments of the last 10 minutes
+
+Before (no `ix_comment_author`):
+
+```
+ Aggregate (actual time=4.873..4.873 rows=1 loops=1)
+   ->  Index Scan using ix_comment_complaint on comment (actual time=4.871..4.871 rows=0 loops=1)
+         Index Cond: (created_at > (now() - '00:10:00'::interval))
+         Filter: (author_id = 939)
+         Rows Removed by Filter: 83
+ Planning Time: 0.047 ms
+ Execution Time: 4.880 ms
+```
+
+After (0036):
+
+```
+ Aggregate (actual time=0.049..0.050 rows=1 loops=1)
+   ->  Index Only Scan using ix_comment_author on comment (actual time=0.048..0.048 rows=0 loops=1)
+         Index Cond: ((author_id = 939) AND (created_at > (now() - '00:10:00'::interval)))
+         Heap Fetches: 0
+ Planning Time: 0.053 ms
+ Execution Time: 0.059 ms
+```
+
+### Q12 FR-RPT-08: report R1 summary for the Institution Admin
+
+```
+ Subquery Scan on report_status_summary (actual time=68.791..68.795 rows=41 loops=1)
+   ->  Sort (actual time=68.790..68.791 rows=41 loops=1)
+         Sort Key: (GROUPING(b.department_name)), b.department_name, (GROUPING(b.category_name)), b.category_name
+         Sort Method: quicksort  Memory: 29kB
+         ->  MixedAggregate (actual time=68.690..68.700 rows=41 loops=1)
+               Hash Key: b.department_name, b.category_name
+               Hash Key: b.department_name
+               Group Key: ()
+               Batches: 1  Memory Usage: 64kB
+               ->  Function Scan on report_base b (actual time=58.530..60.829 rows=50000 loops=1)
+ Planning Time: 0.227 ms
+ Execution Time: 69.165 ms
 ```

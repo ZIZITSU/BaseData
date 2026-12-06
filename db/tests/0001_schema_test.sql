@@ -17,7 +17,8 @@ SELECT tables_are('public', ARRAY[
   'log_chain_check',                              -- S3-03
   'notification',                                 -- S3-04
   'abuse_report',                                 -- S4-01
-  'emergency_contact'                             -- S4-03
+  'emergency_contact',                            -- S4-03
+  'rate_limit'                                    -- TH-03
 ], 'the 14 domain tables, the tables added since, and schema_migrations exist');
 
 -- Primary keys (weak entities and M:N links have composite keys).

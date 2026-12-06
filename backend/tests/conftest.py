@@ -57,7 +57,7 @@ def _clean(owner: psycopg.Connection) -> None:
     # The action log refuses TRUNCATE (trg_log_locked_truncate, FR-AUD-02);
     # only this test-database reset switches the triggers off to empty it.
     owner.execute("SET session_replication_role = replica")
-    owner.execute("TRUNCATE institution, app_user RESTART IDENTITY CASCADE")
+    owner.execute("TRUNCATE institution, app_user, rate_limit RESTART IDENTITY CASCADE")
     owner.execute("SET session_replication_role = DEFAULT")
     email.outbox.clear()
 
@@ -72,10 +72,18 @@ def client(_lifespan: None) -> TestClient:
 def sign_in(_lifespan: None) -> Callable[..., TestClient]:
     """sign_in('student_a') returns a new browser signed in as that user."""
 
+    browsers = 0
+
     def _sign_in(identifier: str, password: str = PASSWORD) -> TestClient:
+        nonlocal browsers
+        browsers += 1
         browser = TestClient(app, base_url=BASE_URL)
+        # Each browser is its own client address, so the sign-in rate limit
+        # (10 a minute per address, TH-03) applies per browser.
         response = browser.post(
-            "/api/v1/auth/sign-in", json={"identifier": identifier, "password": password}
+            "/api/v1/auth/sign-in",
+            json={"identifier": identifier, "password": password},
+            headers={"x-forwarded-for": f"192.0.2.{browsers}"},
         )
         assert response.status_code == 200, response.text
         return browser

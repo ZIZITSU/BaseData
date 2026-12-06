@@ -47,7 +47,7 @@ Status values: `Todo`, `In progress`, `Done`. Keep them current; the
 | S4-05 | AI safeguards: store every suggestion and its outcome, strip personal data before sending, manual fallback after 30 s, show suggestions to reviewers, let Management send back misrouted complaints | Mahir Labib | High | Sprint 4 | Todo |
 | TH-01 | Database and API tests: pgTAP for every procedure, function and trigger; pytest with a role-by-resource access matrix and tenant-isolation checks | Abrar Faiyaz | High | Testing & Hardening | Todo |
 | TH-02 | End-to-end and user testing: Playwright for the full complaint lifecycle, a usability test with 10 users (filing within 3 min), responsive and accessibility checks | Zahin Ahmed | High | Testing & Hardening | Todo |
-| TH-03 | Performance and security: tune indexes with EXPLAIN ANALYZE on 50k seeded rows, OWASP Top 10 scan, rate limits on sign-in, OTP, sign-up and complaint filing | Mahir Labib | High | Testing & Hardening | Todo |
+| TH-03 | Performance and security: tune indexes with EXPLAIN ANALYZE on 50k seeded rows, OWASP Top 10 scan, rate limits on sign-in, OTP, sign-up and complaint filing | Mahir Labib | High | Testing & Hardening | In progress |
 | FD-01 | Deploy the demo build to the cloud VM (HTTPS, backups), fix the last bugs, write the final report and present the final demo | All members | High | Final Demo | Todo |
 
 Later releases (after the course): Release 2 holds the SRS "Should"

@@ -232,3 +232,18 @@ the bottom with the date.
     database. Security emails (new sign-in, lockout) are not part of this
     yet; password-reset links already go by email.
 
+22. **2026-12-06 · Rate limits are counted in the database, per client
+    address.** `check_rate_limit` (0035) holds the table of limits and a
+    fixed-window counter per bucket and address; the API names the bucket
+    in a route dependency and commits the count before the request goes on,
+    so failed attempts count. Comments are limited per author by a trigger.
+    The address is the first `X-Forwarded-For` entry. The Next.js rewrite
+    passes that header through but does not add one, so in development every
+    browser shares the web container's address. The HTTPS proxy of the
+    deployment (FD-01) must set `X-Forwarded-For` to the real client address
+    and overwrite any value the client sent.
+23. **2026-12-06 · Reports read a definer function that scopes the rows.**
+    The Institution Admin has no working scope on complaint rows (0028), so
+    `report_base` (SECURITY DEFINER) checks the role and picks the admin's
+    institution or the manager's department; the report functions on top
+    are plain analytic SQL and return counts only, never complaints.

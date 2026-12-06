@@ -60,3 +60,14 @@ ORDER BY notification_id DESC LIMIT 30;
 EXPLAIN (ANALYZE, COSTS OFF, SUMMARY ON)
 SELECT complaint_id FROM complaint
 WHERE status IN ('SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_VERIFICATION');
+
+\echo '== Q11 NFR-SEC-06: comments of one author in the last 10 minutes (trg_comment_rate_limit, every new comment)'
+EXPLAIN (ANALYZE, COSTS OFF, SUMMARY ON)
+SELECT count(*) FROM comment WHERE author_id = :student AND created_at > now() - interval '10 minutes';
+
+\echo '== Q12 FR-RPT-08: report R1 summary (ROLLUP) for the Institution Admin, whole institution'
+SELECT user_id AS admin FROM app_user WHERE username = 'admin' \gset
+SELECT set_config('app.user_id', :'admin', false), set_config('app.institution_id', :'inst', false),
+       set_config('app.role', 'INSTITUTION_ADMIN', false) \g /dev/null
+EXPLAIN (ANALYZE, COSTS OFF, SUMMARY ON)
+SELECT * FROM report_status_summary(NULL, NULL);

@@ -9,6 +9,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from app.db import Conn
+from app.rate_limit import rate_limited
 from app.session import User
 
 router = APIRouter(tags=["audit"])
@@ -71,7 +72,7 @@ def check_chain(_: User, conn: Conn) -> ChainCheck:
     ).fetchone()
 
 
-@router.post("/receipts/verify")
+@router.post("/receipts/verify", dependencies=[rate_limited("receipt_check")])
 def verify_receipt(body: Receipt, conn: Conn) -> ReceiptCheck:
     """FR-AUD-06, UC-09: no sign-in; an unknown receipt is a plain 404 and
     no complaint content is returned."""
