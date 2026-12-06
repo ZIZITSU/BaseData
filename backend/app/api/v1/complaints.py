@@ -176,6 +176,18 @@ def my_complaints(_: User, conn: Conn) -> list[ComplaintSummary]:
     ).fetchall()
 
 
+class ComplaintCounts(BaseModel):
+    total: int
+    resolved: int
+    pending: int
+
+
+@router.get("/mine/counts")
+def my_complaint_counts(_: User, conn: Conn) -> ComplaintCounts:
+    """FR-RPT-02: the profile counters."""
+    return conn.execute("SELECT * FROM my_complaint_counts()").fetchone()
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
 def file_complaint(
     user: User,

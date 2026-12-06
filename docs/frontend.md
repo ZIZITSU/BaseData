@@ -40,7 +40,7 @@ Build each route in the sprint whose backlog item needs it. Built so far
 | `/complaints/[id]` | Detail, thread, internal notes (staff), amendments, make private (Authority), timeline from the log, SLA (staff) | everyone who may work on it | S1-05 ✓, S2-05 ✓, S3-03 ✓ |
 | `/complaints/[id]/receipt` | Receipt | complainant | S1-05 ✓ |
 | `/complaints/[id]/edit` | Edit before review | complainant | S1-05 ✓ |
-| `/profile` | Profile, sign out (everywhere) | all | S1-02 ✓ (counters S4-02) |
+| `/profile` | Profile, counters (complainants), email setting, sign out (everywhere) | all | S1-02 ✓, S4-02 ✓ |
 | `/admin`, `/admin/departments`, `/admin/categories` | Admin console | Institution Admin | S1-01 ✓ |
 | `/admin/escalations` | Level-2 SLA escalations | Institution Admin | S3-02 ✓ |
 | `/admin/audit` | Hash-chain checks and head hash, verify now | Institution Admin | S3-03 ✓ |
@@ -53,7 +53,7 @@ Build each route in the sprint whose backlog item needs it. Built so far
 | `/review` | Review queue: claim, release, approve and route, discard | Complaint Authority | S2-01 ✓ |
 | `/manage` | Management dashboard: stat bar, filters, assign, reassign, unassign | Management | S2-04 ✓ |
 | `/tasks` | Worker tasks: start, mark fixed with photos (mobile layout) | Worker | S2-04 ✓ |
-| `/reports` | Reports | Management, Admin | S4-02 |
+| `/reports` | R1 by status and ROLLUP summary, R3 backlog ageing, top 10 hotspots, monthly volume; date range | Management, Admin | S4-02 ✓ |
 | `/verify-receipt` | Receipt verification | anyone | Release 2 |
 
 The wireframes for these are in [wireframes/](wireframes/README.md).

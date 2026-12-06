@@ -347,3 +347,22 @@ export type AbuseReport = {
   created_at: string;
   report_count: number;
 };
+
+/** GET /reports (S4-02). Counts that may be masked ("<5", FR-RPT-10) are text. */
+export type Reports = {
+  by_status: { status: string; complaints: number }[];
+  summary: {
+    row_level: number;
+    department_name: string;
+    category_name: string;
+    open_count: string;
+    closed_count: string;
+    total: string;
+  }[];
+  ageing: { age_bucket: string; level_0: number; level_1: number; level_2: number; total: number }[];
+  hotspots: { hotspot_rank: number; location: string; category_name: string; complaints: string }[];
+  monthly: { month: string; complaints: number; previous_month: number | null; change_pct: number | null }[];
+};
+
+/** GET /complaints/mine/counts (FR-RPT-02). */
+export type ComplaintCounts = { total: number; resolved: number; pending: number };

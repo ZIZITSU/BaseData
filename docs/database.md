@@ -282,6 +282,7 @@ triggers, functions or procedures, owned by the backlog item listed.
 | A complaint's rows follow the viewer's scope; the public feed shows PUBLIC, approved-or-later, non-sensitive complaints to every member; seeing a complaint in the feed is not working on it (FR-PRV-01/02, FR-PUB-01/08, BR-10) | `p_complaint_scope` (SELECT), `p_complaint_update`, `v_complaint_in_scope`, `can_access_complaint`, child-table policies (0028) | done (S3-05) |
 | Upvote once, not your own, feed complaints only (FR-PUB-04); trending at the institution's threshold | `upvote_complaint`, `uq_upvote_once`, `trg_upvote_count` (statement-level, transition table), `institution.upvote_threshold` (0031) | done (S4-01) |
 | Public comments 1–1000 characters on feed complaints (FR-PUB-05); anonymous authors stay anonymous (FR-PUB-03); the public timeline hides internal steps | `add_public_comment`, `public_author_name`, `v_public_feed`, `public_timeline`, `public_comments` (0031) | done (S4-01) |
+| Reports only for Management (own department) and the Institution Admin (institution); sensitive-category counts below 5 shown as "<5" (FR-RPT-08/10) | `report_base` (definer, role and scope), `report_count` (0032) | done (S4-02) |
 | Abuse reports once per reporter and target; only the Authority resolves them, with a note: hide the comment, make the complaint private, or dismiss (FR-PUB-06) | `report_abuse`, `uq_abuse_report_once`, `resolve_abuse_report`, `abuse_report` policy (0031) | done (S4-01) |
 
 ## Routines built so far
@@ -329,6 +330,7 @@ Every one has pgTAP tests (`db/tests/0006`–`0013`).
 | `set_priority`, `request_re_review` | procedures | BR-12 priority changes; BR-04 re-review | S3-01 |
 | `department_manager`, `check_status_note` | functions (`department_manager` definer) | Least-busy manager; status note rules | S3-01 |
 | `close_resolved_complaints`, `run_timers` | procedures (definer, cursor) | Auto-close; every timer, called by the scheduler each minute | S3-01 |
+| `report_base`, `report_by_status`, `report_status_summary` (ROLLUP), `report_backlog_ageing`, `report_hotspots` (RANK), `report_monthly_volume` (LAG), `report_count`, `is_open_status`, `my_complaint_counts` | functions | Reports R1, R3, hotspots, monthly volume; profile counters (0032, tests in `0020`) | S4-02 |
 | `in_public_feed`, `upvote_complaint`, `trg_upvote_count`, `add_public_comment`, `report_abuse`, `resolve_abuse_report`, `public_timeline`, `public_comments`, `public_author_name`, `v_public_feed` | functions, procedure, trigger, view | The public feed and its moderation (0031, tests in `0019`) | S4-01 |
 
 ## Routine roadmap
@@ -370,6 +372,7 @@ all have one).
 | `trg_upvote_count` | AFTER statement trigger | Recount upvotes | Mueej Al Basit | S4-01 |
 | `upvote_complaint`, `add_public_comment`, `report_abuse`, `resolve_abuse_report` | procedure, functions | Feed actions and moderation | Mueej Al Basit | S4-01 |
 | `v_public_feed`, `public_timeline`, `public_comments` | view, functions (definer) | What the feed shows | Mueej Al Basit | S4-01 |
+| `report_base`, `report_by_status`, `report_status_summary`, `report_backlog_ageing`, `report_hotspots`, `report_monthly_volume`, `my_complaint_counts` | functions (analytic: ROLLUP, RANK, LAG, FILTER) | Reports and profile counters | Abrar Faiyaz | S4-02 |
 
 Course minimums (Lab 4 handout): 3 functions, 3 procedures with transaction
 control, 3 triggers (at least one BEFORE, one AFTER, one statement-level), a

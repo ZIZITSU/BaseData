@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { EmailPreference } from "@/components/email-preference";
 import { SignOutButtons } from "@/components/sign-out-buttons";
 import { apiGet, getCurrentUser } from "@/lib/api";
-import { ROLE_LABELS, type Inbox } from "@/lib/types";
+import { ROLE_LABELS, type ComplaintCounts, type Inbox } from "@/lib/types";
 import { card } from "@/lib/ui";
 
 export const metadata: Metadata = { title: "Profile · ClearIssue" };
@@ -22,8 +22,26 @@ export default function ProfilePage() {
 
 async function Profile() {
   const [user, inbox] = await Promise.all([getCurrentUser(), apiGet<Inbox>("/notifications")]);
+  const counts = user.role === "COMPLAINANT" ? await apiGet<ComplaintCounts>("/complaints/mine/counts") : null;
   return (
     <>
+      {counts ? (
+        // FR-RPT-02: the complainant's counters.
+        <dl className="grid grid-cols-3 gap-3 text-center">
+          {(
+            [
+              ["Complaints", counts.total],
+              ["Resolved", counts.resolved],
+              ["Pending", counts.pending],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label} className={`${card} flex flex-col-reverse gap-1`}>
+              <dt className="text-sm text-muted">{label}</dt>
+              <dd className="text-2xl font-semibold text-ink tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
       <dl className={`${card} grid grid-cols-[auto_1fr] gap-x-6 gap-y-2`}>
         <dt className="text-muted">Name</dt>
         <dd className="min-w-0 break-words text-ink">{user.full_name}</dd>
