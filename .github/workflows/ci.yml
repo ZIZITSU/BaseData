@@ -62,6 +62,8 @@ jobs:
           exit 1
       - name: Database tests (pgTAP)
         run: make test-db
+      - name: Every routine has a pgTAP test
+        run: make test-routines
       - name: API tests (pytest)
         run: make test-api
       - name: Show logs on failure

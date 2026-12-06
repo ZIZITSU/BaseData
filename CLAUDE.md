@@ -50,7 +50,7 @@ needs Docker and Node. The `Makefile` has the same targets (CI uses them).
 ```bash
 npm run dev       # start db (localhost:5433), migrations+seeds, api (:8000), web (:3000), foreground
 npm start         # the same in the background (npm stop, npm run logs)
-npm test          # pgTAP (npm run test:db) + pytest (npm run test:api)
+npm test          # pgTAP (test:db) + every routine has a test (test:routines) + pytest (test:api)
 npm run lint      # ruff + eslint + tsc
 npm run format    # ruff format the API
 npm run migrate   # apply new migrations

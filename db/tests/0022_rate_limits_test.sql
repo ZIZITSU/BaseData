@@ -26,7 +26,7 @@ SELECT pg_temp.inst('TUA'), pg_temp.cmp('TUA-2026-000001'), pg_temp.usr('student
 FROM generate_series(1, 20);
 SELECT throws_ok($$INSERT INTO comment (institution_id, complaint_id, author_id, thread, body)
                    VALUES (pg_temp.inst('TUA'), pg_temp.cmp('TUA-2026-000001'), pg_temp.usr('student_a'), 'PRIVATE', 'Hello?')$$,
-  '54000', NULL, 'the 21st comment in 10 minutes is refused');
+  '54000', NULL, 'trg_comment_rate_limit: the 21st comment in 10 minutes is refused');
 
 SELECT * FROM finish();
 ROLLBACK;

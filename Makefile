@@ -8,7 +8,7 @@ export HOST_GID := $(shell id -g)
 DB      := $(COMPOSE) exec -T db
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs reset-db migrate seed psql test test-db test-api lint lint-api lint-web format er-diagram
+.PHONY: help up down logs reset-db migrate seed psql test test-db test-routines test-api lint lint-api lint-web format er-diagram
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-10s %s\n", $$1, $$2}'
@@ -38,7 +38,10 @@ seed: ## Load development seed data
 psql: ## Open a psql shell on the dev database
 	$(COMPOSE) exec db psql
 
-test: test-db test-api ## Run all tests
+test: test-db test-routines test-api ## Run all tests
+
+test-routines: ## Check every function, procedure and trigger is named in a pgTAP test (TH-01)
+	node scripts/check-routine-tests.mjs
 
 test-db: ## Run the pgTAP tests in db/tests
 	$(DB) pg_prove --failures --ext .sql -r /db/tests/

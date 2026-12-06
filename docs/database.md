@@ -443,6 +443,12 @@ as a new migration with the item that first needs it:
 - Each test can be checked by mutation: drop the constraint in a copy of the
   database and confirm the suite fails. At Sprint 0 every one of the 98
   constraints was confirmed this way.
+- **Every function, procedure and trigger is named in a test** (TH-01):
+  `npm run test:routines` (part of `npm test` and CI) lists them from the
+  catalogue and fails if one appears in no file of `db/tests`. Helpers
+  reached only through their callers are tested by name in
+  `0023_helpers_test.sql`. The API has a role-by-endpoint access matrix and
+  tenant-isolation checks in `backend/tests/test_access_matrix.py`.
 - For each routine test at least: the normal path, each rule it enforces
   (`throws_ok` with the SQLSTATE), and its effect on `action_log`.
 - Useful SQLSTATEs: `23505` unique, `23503` foreign key, `23514` check,
