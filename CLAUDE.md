@@ -51,6 +51,7 @@ needs Docker and Node. The `Makefile` has the same targets (CI uses them).
 npm run dev       # start db (localhost:5433), migrations+seeds, api (:8000), web (:3000), foreground
 npm start         # the same in the background (npm stop, npm run logs)
 npm test          # pgTAP (test:db) + every routine has a test (test:routines) + pytest (test:api)
+npm run test:e2e  # Playwright: one complaint through its whole lifecycle (needs npm start)
 npm run lint      # ruff + eslint + tsc
 npm run format    # ruff format the API
 npm run migrate   # apply new migrations
@@ -77,7 +78,8 @@ changes also `npm run reset-db && npm run test:db`.
 | `frontend/src/app/globals.css` | Design tokens (`@theme`) |
 | `docs/` | All project documentation (index in `README.md`) |
 | `docs/wireframes/` | Wireframes of the key screens (`wireframes.html` + PNGs) |
-| `scripts/` | ER diagram generator, wireframe renderer, GitHub board setup |
+| `scripts/` | ER diagram generator, wireframe renderer, GitHub board setup, routine-test check |
+| `e2e/` | Playwright end-to-end tests (own `package.json`; `npm run test:e2e`) |
 
 ## Conventions (details in `docs/coding-style.md`)
 

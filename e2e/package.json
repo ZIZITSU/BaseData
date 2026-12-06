@@ -1,0 +1,11 @@
+{
+  "name": "clearissue-e2e",
+  "private": true,
+  "description": "End-to-end tests (TH-02): Playwright against the running dev stack (npm start).",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}
