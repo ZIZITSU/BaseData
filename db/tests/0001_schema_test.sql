@@ -3,7 +3,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
 
-SELECT plan(58);
+SELECT plan(61);
 
 SELECT tables_are('public', ARRAY[
   'schema_migrations',
@@ -13,7 +13,12 @@ SELECT tables_are('public', ARRAY[
   'upvote', 'review_decision', 'work_order', 'action_log',
   -- Added by later items (docs/database.md, "Tables still to add").
   'user_session', 'email_otp', 'account_token',   -- S1-02
-  'attachment'                                    -- S1-04
+  'attachment',                                   -- S1-04
+  'log_chain_check',                              -- S3-03
+  'notification',                                 -- S3-04
+  'abuse_report',                                 -- S4-01
+  'emergency_contact',                            -- S4-03
+  'rate_limit'                                    -- TH-03
 ], 'the 14 domain tables, the tables added since, and schema_migrations exist');
 
 -- Primary keys (weak entities and M:N links have composite keys).
@@ -42,7 +47,8 @@ SELECT col_not_null(t, 'institution_id', t || '.institution_id is NOT NULL')
 FROM unnest(ARRAY[
   'institution_domain', 'department', 'category', 'sla_policy', 'worker_skill',
   'complaint', 'complaint_revision', 'comment', 'upvote', 'review_decision',
-  'work_order', 'action_log', 'attachment'
+  'work_order', 'action_log', 'attachment', 'notification', 'abuse_report',
+  'emergency_contact'
 ]) AS t;
 
 -- Tenant-safe foreign keys.

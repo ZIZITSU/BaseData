@@ -97,6 +97,11 @@ class Overview(BaseModel):
     assignee_name: str | None
     review_due_at: datetime | None
     resolution_due_at: datetime | None
+    escalation_level: int
+    # Share of the running phase's SLA used (S3-02); None when none runs.
+    sla_used_pct: float | None
+    # FR-PUB-04: upvotes at the institution's threshold.
+    is_trending: bool
     upvote_count: int
     message_count: int
     created_at: datetime
@@ -130,6 +135,10 @@ class Message(BaseModel):
 
 class ComplaintDetail(Overview):
     receipt_hash: str
+    resolution_summary: str | None
+    resolved_at: datetime | None
+    closed_at: datetime | None
+    reopen_count: int
     revisions: list[Revision]
     # The complaint's own files; files on messages are on the messages.
     attachments: list[Attachment]
@@ -165,6 +174,18 @@ def my_complaints(_: User, conn: Conn) -> list[ComplaintSummary]:
         " FROM complaint c JOIN category cat USING (category_id)"
         " WHERE c.complainant_id = app_user_id() ORDER BY c.created_at DESC, c.complaint_id DESC"
     ).fetchall()
+
+
+class ComplaintCounts(BaseModel):
+    total: int
+    resolved: int
+    pending: int
+
+
+@router.get("/mine/counts")
+def my_complaint_counts(_: User, conn: Conn) -> ComplaintCounts:
+    """FR-RPT-02: the profile counters."""
+    return conn.execute("SELECT * FROM my_complaint_counts()").fetchone()
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -269,9 +290,11 @@ def get_complaint(complaint_id: int, _: User, conn: Conn) -> ComplaintDetail:
     complainant, the Complaint Authority, the department's Management and
     the assigned worker. Revisions stay visible (FR-SUB-09)."""
     complaint = overview(conn, complaint_id)
-    complaint["receipt_hash"] = conn.execute(
-        "SELECT receipt_hash FROM complaint WHERE complaint_id = %s", (complaint_id,)
-    ).fetchone()["receipt_hash"]
+    complaint |= conn.execute(
+        "SELECT receipt_hash, resolution_summary, resolved_at, closed_at, reopen_count"
+        " FROM complaint WHERE complaint_id = %s",
+        (complaint_id,),
+    ).fetchone()
     complaint["revisions"] = conn.execute(
         "SELECT r.revision_no, r.title, r.description, cat.name AS category_name, r.location,"
         "       r.edited_at"

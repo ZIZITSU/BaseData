@@ -206,3 +206,44 @@ the bottom with the date.
     needs only Docker and Node, also on Windows without `make`. The stack
     still runs in Docker (decision 4); the `Makefile` keeps the same targets
     for CI and for those who prefer it.
+18. **2026-12-04 · A re-review goes back to the queue.** SRS 4.2 lists
+    DISCARDED → UNDER_REVIEW, but UNDER_REVIEW needs a claiming reviewer and
+    BR-04 needs a *different* one. So a re-review returns the complaint to
+    SUBMITTED, and `claim_complaint` refuses the reviewer who discarded it.
+    A rejected fix reopens the same work order, so the same worker carries on.
+19. **2026-12-04 · One scheduler process for everything time-driven.** The
+    `worker` service (`backend/app/worker.py`) calls `run_timers()` every
+    minute: expired claims, auto-close, SLA warnings and escalation, the
+    daily log-chain check, and it sends queued notification emails. The
+    rules stay in the database; `run_timers` is SECURITY DEFINER and acts as
+    the SYSTEM actor.
+20. **2026-12-04 · No generic `trg_audit`.** Every routine already writes
+    exactly one `action_log` entry with `log_action`, with the details that
+    matter for that action. A trigger on every table would log each change
+    a second time with less meaning, so S3-03 adds the hash chain and the
+    append-only lock but no audit trigger.
+21. **2026-12-04 · Notifications come from the action log, by polling.**
+    Every event in SRS Table 11 is already a log entry, so a trigger on
+    `action_log` (deferred to commit, so it sees the finished change) writes
+    the notifications; no routine has to remember to notify. The bell polls
+    every 5 seconds instead of keeping a WebSocket open: it meets the
+    5-second target, needs no extra server, and is easy to explain. The
+    scheduler sends emails every 5 seconds with retries decided in the
+    database. Security emails (new sign-in, lockout) are not part of this
+    yet; password-reset links already go by email.
+
+22. **2026-12-06 · Rate limits are counted in the database, per client
+    address.** `check_rate_limit` (0035) holds the table of limits and a
+    fixed-window counter per bucket and address; the API names the bucket
+    in a route dependency and commits the count before the request goes on,
+    so failed attempts count. Comments are limited per author by a trigger.
+    The address is the first `X-Forwarded-For` entry. The Next.js rewrite
+    passes that header through but does not add one, so in development every
+    browser shares the web container's address. The HTTPS proxy of the
+    deployment (FD-01) must set `X-Forwarded-For` to the real client address
+    and overwrite any value the client sent.
+23. **2026-12-06 · Reports read a definer function that scopes the rows.**
+    The Institution Admin has no working scope on complaint rows (0028), so
+    `report_base` (SECURITY DEFINER) checks the role and picks the admin's
+    institution or the manager's department; the report functions on top
+    are plain analytic SQL and return counts only, never complaints.

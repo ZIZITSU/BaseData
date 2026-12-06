@@ -154,7 +154,7 @@ SELECT is(pg_temp.value_as('worker_a', 'SELECT count(*) FROM v_my_work_orders'),
   'the worker sees the work order in their task list');
 SELECT is(pg_temp.value_as('worker_a2', 'SELECT count(*) FROM v_my_work_orders'), '0', 'other workers do not');
 SELECT throws_ok(pg_temp.as_user('worker_a2', 'CALL start_work_order(%s)', (SELECT id FROM wo)::text),
-  '42501', NULL, 'a worker cannot start another worker''s order (BR-10)');
+  'P0002', NULL, 'a worker cannot start another worker''s order: it is out of their sight (BR-10, S3-05)');
 SELECT throws_ok(pg_temp.as_user('worker_a', 'SELECT mark_work_order_fixed(%s, %L)', (SELECT id FROM wo)::text, 'Done'),
   '55000', 'Start the work before marking it fixed', 'work must be started before it is fixed');
 SELECT pg_temp.exec_as('worker_a', format('CALL start_work_order(%s)', (SELECT id FROM wo)));

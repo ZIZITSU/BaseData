@@ -34,8 +34,9 @@ and `docs/` are how context passes between sessions.
 - **No `WHEN OTHERS THEN NULL`**, no swallowed errors. Raise clear messages
   with explicit `ERRCODE`s.
 - **Parameterised SQL only** in Python (`%s` placeholders), never f-strings.
-- **Do not add indexes** beyond keys and rule-enforcing unique indexes before
-  S3-05/TH-03 (before/after `EXPLAIN ANALYZE` evidence is marked).
+- **Every new index needs before/after `EXPLAIN ANALYZE` evidence** on the
+  bulk data (`npm run seed:bulk`, `npm run explain`), recorded in
+  `docs/performance.md`. No index "just in case".
 - **Keep it simple and explainable.** Each member is examined in a viva on the
   code credited to them. Build only what the current backlog item needs; no
   speculative tables, columns, options or abstractions.
@@ -49,12 +50,15 @@ needs Docker and Node. The `Makefile` has the same targets (CI uses them).
 ```bash
 npm run dev       # start db (localhost:5433), migrations+seeds, api (:8000), web (:3000), foreground
 npm start         # the same in the background (npm stop, npm run logs)
-npm test          # pgTAP (npm run test:db) + pytest (npm run test:api)
+npm test          # pgTAP (test:db) + every routine has a test (test:routines) + pytest (test:api)
+npm run test:e2e  # Playwright: one complaint through its whole lifecycle (needs npm start)
 npm run lint      # ruff + eslint + tsc
 npm run format    # ruff format the API
 npm run migrate   # apply new migrations
 npm run reset-db  # wipe and rebuild the database from migrations + seeds
 npm run psql      # psql shell on the dev database
+npm run seed:bulk # add 50k complaints for performance work (after reset-db)
+npm run explain   # EXPLAIN ANALYZE of the main queries (docs/performance.md)
 make er-diagram   # regenerate docs/er-diagram.* after schema changes (needs graphviz)
 ```
 
@@ -74,7 +78,8 @@ changes also `npm run reset-db && npm run test:db`.
 | `frontend/src/app/globals.css` | Design tokens (`@theme`) |
 | `docs/` | All project documentation (index in `README.md`) |
 | `docs/wireframes/` | Wireframes of the key screens (`wireframes.html` + PNGs) |
-| `scripts/` | ER diagram generator, wireframe renderer, GitHub board setup |
+| `scripts/` | ER diagram generator, wireframe renderer, GitHub board setup, routine-test check |
+| `e2e/` | Playwright end-to-end tests (own `package.json`; `npm run test:e2e`) |
 
 ## Conventions (details in `docs/coding-style.md`)
 

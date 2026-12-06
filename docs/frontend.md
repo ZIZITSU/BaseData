@@ -37,18 +37,23 @@ Build each route in the sprint whose backlog item needs it. Built so far
 | `/forgot-password`, `/set-password?token=` | Reset and invitation links | all | S1-02 ✓ |
 | `/` | Home: my complaints (other roles redirected to their screen) | complainant | S1-05 ✓ |
 | `/complaints/new` | New complaint, attachments, voice recorder | complainant | S1-04 ✓ |
-| `/complaints/[id]` | Detail, thread, internal notes (staff), amendments, make private (Authority); timeline later | everyone who may work on it | S1-05 ✓, S2-05 ✓, S3-03 |
+| `/complaints/[id]` | Detail, thread, internal notes (staff), amendments, make private (Authority), timeline from the log, SLA (staff) | everyone who may work on it | S1-05 ✓, S2-05 ✓, S3-03 ✓ |
 | `/complaints/[id]/receipt` | Receipt | complainant | S1-05 ✓ |
 | `/complaints/[id]/edit` | Edit before review | complainant | S1-05 ✓ |
-| `/profile` | Profile, sign out (everywhere) | all | S1-02 ✓ (counters S4-02) |
+| `/profile` | Profile, counters (complainants), email setting, sign out (everywhere) | all | S1-02 ✓, S4-02 ✓ |
 | `/admin`, `/admin/departments`, `/admin/categories` | Admin console | Institution Admin | S1-01 ✓ |
+| `/admin/escalations` | Level-2 SLA escalations | Institution Admin | S3-02 ✓ |
+| `/admin/audit` | Hash-chain checks and head hash, verify now | Institution Admin | S3-03 ✓ |
+| `/check-receipt` | Public receipt check (no sign-in) | anyone | S3-03 ✓ |
 | `/platform` | Institutions | Platform Operator | S1-01 ✓ |
-| `/public` | Public feed | members | S4-01 |
-| `/emergency` | Emergency contacts | members | S4-03 |
+| `/public` | Public feed: search, filter by status and category, newest or most upvoted, "me too", trending badge | members (staff too) | S4-01 ✓ |
+| `/public/[id]` | Feed card, public timeline, comments, report a complaint or comment | members | S4-01 ✓ |
+| `/review/moderation` | Open abuse reports: hide comment, make private, dismiss (with a reason) | Complaint Authority | S4-01 ✓ |
+| `/emergency` | Emergency directory: 999 banner, search and department filter, on-duty first, Call (logged) and Copy; add, edit, deactivate and confirm for the admin and Management; departments without a contact (admin) | everyone signed in | S4-03 ✓ |
 | `/review` | Review queue: claim, release, approve and route, discard | Complaint Authority | S2-01 ✓ |
 | `/manage` | Management dashboard: stat bar, filters, assign, reassign, unassign | Management | S2-04 ✓ |
 | `/tasks` | Worker tasks: start, mark fixed with photos (mobile layout) | Worker | S2-04 ✓ |
-| `/reports` | Reports | Management, Admin | S4-02 |
+| `/reports` | R1 by status and ROLLUP summary, R3 backlog ageing, top 10 hotspots, monthly volume; date range | Management, Admin | S4-02 ✓ |
 | `/verify-receipt` | Receipt verification | anyone | Release 2 |
 
 The wireframes for these are in [wireframes/](wireframes/README.md).
@@ -95,3 +100,13 @@ Code:
 - `vercel-react-best-practices`: when writing components and data fetching.
 - `web-design-guidelines`: review every new screen with it before opening the
   PR (accessibility, forms, focus states, copy).
+
+## Notifications and live updates (S3-04)
+
+`components/notification-bell.tsx` sits in the header of the complainant
+frame and of every console. It polls `GET /notifications` every 5 seconds
+while the tab is visible (FR-NOT-02). When the newest notification id
+changes it calls `router.refresh()`, so the page's server data (dashboards,
+queues, the complaint) reloads without a page reload (FR-RPT-07). The email
+setting (FR-NOT-03) is on `/profile`.
+

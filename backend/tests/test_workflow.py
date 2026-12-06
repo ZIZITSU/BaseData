@@ -267,14 +267,15 @@ def test_worker_starts_reports_progress_and_marks_fixed(sign_in, world, owner):
     assert download.status_code == 200
     assert Image.open(io.BytesIO(download.content)).getexif().get_ifd(0x8825) == {}
 
-    # Another worker cannot touch the order (BR-10, logged as ACCESS_DENIED).
+    # Another worker cannot touch the order (BR-10).
     owner.execute(
         "INSERT INTO app_user (institution_id, department_id, username, full_name, email, role,"
         " status, password_hash) SELECT institution_id, department_id, 'worker_z', 'Worker Z',"
         " 'worker_z@tua.edu', 'WORKER', 'ACTIVE', password_hash FROM app_user WHERE user_id = %s",
         (world["worker_a"],),
     )
-    assert sign_in("worker_z").post(f"{API}/tasks/{order_id}/start").status_code == 403
+    # Another worker's order is out of their sight (S3-05): not found.
+    assert sign_in("worker_z").post(f"{API}/tasks/{order_id}/start").status_code == 404
 
 
 def test_thread_internal_notes_amendments_and_anonymity(sign_in, world, owner):

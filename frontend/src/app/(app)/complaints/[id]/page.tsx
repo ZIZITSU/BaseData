@@ -3,11 +3,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AttachmentList } from "@/components/attachment-list";
-import { Badge, StatusPill } from "@/components/status-pill";
+import { PriorityButton, ReReviewButton, ResolutionActions, UpdateStatusButton } from "@/components/status-actions";
+import { Badge, SlaBadge, StatusPill } from "@/components/status-pill";
+import { Timeline } from "@/components/timeline";
 import { apiGet, getCurrentUser } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
-import { DISCARD_REASONS, PRIORITY_LABELS, ROLE_LABELS, STATUS_NAMES, type ComplaintDetail } from "@/lib/types";
-import { card, textLink } from "@/lib/ui";
+import { DISCARD_REASONS, PRIORITY_LABELS, ROLE_LABELS, STATUS_NAMES, type ComplaintDetail, type TimelineEntry } from "@/lib/types";
+import { card, secondaryButton, textLink } from "@/lib/ui";
 
 import { ComplaintActions } from "../complaint-actions";
 import { MakePrivate } from "./make-private";
@@ -19,7 +21,7 @@ export const metadata: Metadata = { title: "Complaint · ClearIssue" };
 // the Complaint Authority, the department's Management and the assigned
 // worker. The API leaves out what a role may not see (internal notes for the
 // complainant, an anonymous complainant's name for Management and Workers).
-// The timeline is added in S3-03.
+// The timeline comes from the action log (S3-03).
 export default function ComplaintPage(props: PageProps<"/complaints/[id]">) {
   return (
     <Suspense fallback={<p className="text-muted">Loading the complaint…</p>}>
@@ -32,9 +34,10 @@ const CLOSED_TO_MESSAGES = ["WITHDRAWN", "CLOSED"];
 
 async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["params"] }) {
   const { id } = await params;
-  const [user, complaint] = await Promise.all([
+  const [user, complaint, timeline] = await Promise.all([
     getCurrentUser(),
     apiGet<ComplaintDetail>(`/complaints/${encodeURIComponent(id)}`),
+    apiGet<TimelineEntry[]>(`/complaints/${encodeURIComponent(id)}/timeline`),
   ]);
   const isComplainant = user.role === "COMPLAINANT";
   const earlier = complaint.revisions.slice(0, -1).reverse();
@@ -67,6 +70,18 @@ async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["pa
         </section>
       ) : null}
 
+      {complaint.resolution_summary ? (
+        <section className="flex flex-col gap-1 rounded-xl bg-resolved-bg px-4 py-3 text-resolved-fg">
+          <h2 className="font-semibold">Resolution</h2>
+          <p className="whitespace-pre-line break-words">{complaint.resolution_summary}</p>
+          {isComplainant && complaint.status === "RESOLVED" ? (
+            <p className="text-sm">Is the problem solved? If you do nothing, the complaint closes 7 days after it was resolved.</p>
+          ) : null}
+        </section>
+      ) : null}
+      {isComplainant && complaint.status === "RESOLVED" ? <ResolutionActions complaint={complaint} /> : null}
+      {isComplainant && complaint.status === "DISCARDED" ? <ReReviewButton complaint={complaint} /> : null}
+
       <p className="whitespace-pre-line break-words">{complaint.description}</p>
 
       {complaint.attachments.length > 0 ? (
@@ -85,6 +100,18 @@ async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["pa
             <dd>{complaint.complainant_name ?? "Anonymous"}</dd>
             <dt className="text-muted">Priority</dt>
             <dd>{PRIORITY_LABELS[complaint.priority]}</dd>
+            {complaint.sla_used_pct !== null ? (
+              <>
+                <dt className="text-muted">SLA</dt>
+                <dd className="flex flex-wrap items-center gap-2">
+                  <SlaBadge usedPct={complaint.sla_used_pct} dueAt={complaint.resolution_due_at ?? complaint.review_due_at} />
+                  {(complaint.resolution_due_at ?? complaint.review_due_at)
+                    ? `due ${formatDateTime((complaint.resolution_due_at ?? complaint.review_due_at)!)}`
+                    : null}
+                  {complaint.escalation_level > 0 ? <Badge>Escalated, level {complaint.escalation_level}</Badge> : null}
+                </dd>
+              </>
+            ) : null}
           </>
         ) : null}
         {complaint.department_name ? (
@@ -133,11 +160,24 @@ async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["pa
         </details>
       ) : null}
 
+      <Timeline entries={timeline} />
+
       {isComplainant && complaint.status === "SUBMITTED" ? (
         <ComplaintActions complaintId={complaint.complaint_id} publicRef={complaint.public_ref} />
       ) : null}
-      {user.role === "AUTHORITY" && complaint.visibility === "PUBLIC" ? (
-        <MakePrivate complaintId={complaint.complaint_id} publicRef={complaint.public_ref} />
+      {user.role === "AUTHORITY" || user.role === "MANAGEMENT" ? (
+        <div className="flex flex-wrap gap-3">
+          {user.role === "MANAGEMENT" ? <UpdateStatusButton complaint={complaint} className={`${secondaryButton} py-2 text-sm`} /> : null}
+          <PriorityButton
+            complaint={complaint}
+            current={complaint.priority}
+            canLower={user.role === "MANAGEMENT"}
+            className={`${secondaryButton} py-2 text-sm`}
+          />
+          {user.role === "AUTHORITY" && complaint.visibility === "PUBLIC" ? (
+            <MakePrivate complaintId={complaint.complaint_id} publicRef={complaint.public_ref} />
+          ) : null}
+        </div>
       ) : null}
 
       <Thread complaintId={complaint.complaint_id} messages={complaint.messages} isStaff={!isComplainant} isOpen={isOpen} />

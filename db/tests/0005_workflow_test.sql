@@ -105,9 +105,11 @@ SELECT throws_like($$INSERT INTO action_log (institution_id, actor_id, actor_rol
 SELECT throws_like($$INSERT INTO action_log (institution_id, actor_role, action_type, details)
                      VALUES (pg_temp.inst('TUA'), 'SYSTEM', 'ESCALATED', jsonb_build_object('note', repeat('x', 4100)))$$,
   '%"ck_action_log_details"%', 'details are limited to 4 KB');
-SELECT throws_like($$INSERT INTO action_log (institution_id, actor_role, action_type, entry_hash)
-                     VALUES (pg_temp.inst('TUA'), 'SYSTEM', 'ESCALATED', repeat('z', 64))$$,
-  '%"ck_action_log_hashes"%', 'hashes must be SHA-256 hex');
+SELECT results_eq($$WITH e AS (INSERT INTO action_log (institution_id, actor_role, action_type, entry_hash)
+                                VALUES (pg_temp.inst('TUA'), 'SYSTEM', 'ESCALATED', repeat('z', 64))
+                                RETURNING entry_hash)
+                    SELECT entry_hash ~ '^[0-9a-f]{64}$' FROM e$$,
+  $$VALUES (true)$$, 'the hash is always computed by trg_log_hash, never taken from the writer');
 SELECT throws_like($$INSERT INTO action_log (institution_id, actor_role, action_type, details)
                      VALUES (pg_temp.inst('TUA'), 'SYSTEM', 'ESCALATED', '[]')$$,
   '%"ck_action_log_details"%', 'details must be a JSON object');

@@ -6,7 +6,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Dialog } from "@/components/dialog";
 import { Field, fieldAria } from "@/components/field";
 import { FormAlert } from "@/components/form-alert";
-import { Badge, StatusPill } from "@/components/status-pill";
+import { PriorityButton, UpdateStatusButton } from "@/components/status-actions";
+import { Badge, SlaBadge, StatusPill } from "@/components/status-pill";
 import { apiRead } from "@/lib/client-api";
 import { formatDateTime } from "@/lib/format";
 import { PRIORITY_LABELS, STATUS_NAMES, type EligibleWorker, type ManageDashboard, type Overview } from "@/lib/types";
@@ -31,7 +32,6 @@ export function ManagePanel({ dashboard }: { dashboard: ManageDashboard }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
   const [assigning, setAssigning] = useState<Overview | null>(null);
-  const [unassigning, setUnassigning] = useState<Overview | null>(null);
   const { stats } = dashboard;
 
   const query = search.trim().toLowerCase();
@@ -114,6 +114,7 @@ export function ManagePanel({ dashboard }: { dashboard: ManageDashboard }) {
                   <Link href={`/complaints/${complaint.complaint_id}`} className={textLink}>
                     {complaint.title}
                   </Link>
+                  {complaint.is_trending ? <> <Badge>Trending · {complaint.upvote_count}</Badge></> : null}
                 </td>
                 <td className="py-2.5">{complaint.category_name}</td>
                 <td className="py-2.5">{PRIORITY_LABELS[complaint.priority]}</td>
@@ -121,6 +122,7 @@ export function ManagePanel({ dashboard }: { dashboard: ManageDashboard }) {
                   <span className="flex flex-wrap items-center gap-1.5">
                     <StatusPill status={complaint.status} />
                     <span className="text-sm text-muted">{STATUS_NAMES[complaint.status]}</span>
+                    <SlaBadge usedPct={complaint.sla_used_pct} dueAt={complaint.resolution_due_at ?? complaint.review_due_at} />
                   </span>
                 </td>
                 <td className="py-2.5">
@@ -136,11 +138,8 @@ export function ManagePanel({ dashboard }: { dashboard: ManageDashboard }) {
                         <span className="sr-only">{complaint.public_ref}</span>
                       </button>
                     ) : null}
-                    {complaint.status === "ASSIGNED" ? (
-                      <button type="button" className={`${secondaryButton} py-1.5 text-sm`} onClick={() => setUnassigning(complaint)}>
-                        Unassign <span className="sr-only">{complaint.public_ref}</span>
-                      </button>
-                    ) : null}
+                    <UpdateStatusButton complaint={complaint} />
+                    <PriorityButton complaint={complaint} current={complaint.priority} canLower />
                   </span>
                 </td>
               </tr>
@@ -155,15 +154,6 @@ export function ManagePanel({ dashboard }: { dashboard: ManageDashboard }) {
         onClose={() => setAssigning(null)}
       >
         {assigning ? <AssignForm key={assigning.complaint_id} complaint={assigning} onDone={() => setAssigning(null)} /> : null}
-      </Dialog>
-      <Dialog
-        open={unassigning !== null}
-        title={unassigning ? `Unassign ${unassigning.public_ref}` : "Unassign"}
-        onClose={() => setUnassigning(null)}
-      >
-        {unassigning ? (
-          <UnassignForm key={unassigning.complaint_id} complaint={unassigning} onDone={() => setUnassigning(null)} />
-        ) : null}
       </Dialog>
     </>
   );
@@ -271,38 +261,6 @@ function AssignForm({ complaint, onDone }: { complaint: Overview; onDone: () => 
         </button>
         <button type="submit" className={primaryButton} disabled={pending || !workers?.length}>
           {pending ? "Saving…" : reassigning ? "Reassign" : "Assign"}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function UnassignForm({ complaint, onDone }: { complaint: Overview; onDone: () => void }) {
-  const { errors, setErrors, pending, send } = useApiForm(onDone);
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const note = String(new FormData(event.currentTarget).get("note") ?? "").trim();
-    if (!note) return setErrors({ note: "Please say why, in at most 500 characters" });
-    send(`/manage/complaints/${complaint.complaint_id}/unassign`, { note });
-  }
-
-  return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <p>
-        {complaint.assignee_name}&apos;s work order is cancelled and the complaint comes back to you, approved
-        and waiting for a worker.
-      </p>
-      <FormAlert message={errors.form} />
-      <Field name="note" label="Why?" required error={errors.note}>
-        <textarea {...fieldAria("note", errors.note)} rows={2} maxLength={500} className={inputClass} />
-      </Field>
-      <div className="flex justify-end gap-3">
-        <button type="button" className={secondaryButton} onClick={onDone}>
-          Cancel
-        </button>
-        <button type="submit" className={primaryButton} disabled={pending}>
-          {pending ? "Saving…" : "Unassign"}
         </button>
       </div>
     </form>

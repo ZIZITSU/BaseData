@@ -16,6 +16,7 @@ from app.config import get_settings
 from app.db import Conn
 from app.email import send_email
 from app.errors import api_error
+from app.rate_limit import rate_limited
 from app.security import (
     hash_password,
     new_token,
@@ -121,7 +122,9 @@ def list_institutions(conn: Conn) -> list[Institution]:
     return conn.execute("SELECT * FROM list_institutions()").fetchall()
 
 
-@router.post("/sign-up", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/sign-up", status_code=status.HTTP_201_CREATED, dependencies=[rate_limited("sign_up")]
+)
 def sign_up(body: SignUp, conn: Conn) -> EmailOnly:
     """UC-01: create a pending complainant account and email a 6-digit code."""
     check_password(body.password)
@@ -142,7 +145,7 @@ def sign_up(body: SignUp, conn: Conn) -> EmailOnly:
     return EmailOnly(email=body.email.strip())
 
 
-@router.post("/verify-email")
+@router.post("/verify-email", dependencies=[rate_limited("email_code")])
 def verify_email(body: VerifyEmail, conn: Conn, response: Response) -> CurrentUser:
     """Check the emailed code; on success the account is active and signed in."""
     user_id = conn.execute(
@@ -154,7 +157,9 @@ def verify_email(body: VerifyEmail, conn: Conn, response: Response) -> CurrentUs
     return start_session(conn, response, user_id, remember=False)
 
 
-@router.post("/resend-code", status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/resend-code", status_code=status.HTTP_202_ACCEPTED, dependencies=[rate_limited("email_code")]
+)
 def resend_code(body: EmailOnly, conn: Conn) -> None:
     """A new code for an account still waiting for verification. The answer
     is the same whether or not the email has an account."""
@@ -167,7 +172,7 @@ def resend_code(body: EmailOnly, conn: Conn) -> None:
         send_code(body.email, account["full_name"] if account else "", code)
 
 
-@router.post("/sign-in")
+@router.post("/sign-in", dependencies=[rate_limited("sign_in")])
 def sign_in(body: SignIn, conn: Conn, response: Response) -> CurrentUser:
     """UC-02: email or username and password. Five failures in a row lock
     the account for 15 minutes (FR-AUTH-05)."""
@@ -210,7 +215,11 @@ def me(user: User) -> CurrentUser:
     return user
 
 
-@router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/forgot-password",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[rate_limited("password_link")],
+)
 def forgot_password(body: EmailOnly, conn: Conn) -> None:
     """FR-AUTH-06: email a reset link valid for 30 minutes. The answer is the
     same whether or not the email has an account."""
@@ -238,7 +247,7 @@ def token_info(token: str, conn: Conn) -> TokenInfo:
     return row
 
 
-@router.post("/set-password")
+@router.post("/set-password", dependencies=[rate_limited("password_link")])
 def set_password(body: SetPassword, conn: Conn) -> SetPasswordResult:
     """Use a reset or invitation link. Ends every session of the account."""
     check_password(body.password)

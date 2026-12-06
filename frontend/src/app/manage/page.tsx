@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { NotForYou } from "@/components/console-shell";
 import { apiGet, getCurrentUser } from "@/lib/api";
 import type { ManageDashboard } from "@/lib/types";
+import { textLink } from "@/lib/ui";
 
 import { ManagePanel } from "./manage-panel";
 
@@ -23,7 +25,12 @@ async function Dashboard() {
   const dashboard = await apiGet<ManageDashboard>("/manage/complaints");
   return (
     <>
-      <h1 className="text-2xl font-semibold text-ink">{dashboard.department_name}</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-4">
+        <h1 className="text-2xl font-semibold text-ink">{dashboard.department_name}</h1>
+        <Link href="/reports" className={textLink}>
+          Reports
+        </Link>
+      </div>
       <ManagePanel dashboard={dashboard} />
     </>
   );

@@ -91,6 +91,11 @@ export type Overview = {
   assignee_name: string | null;
   review_due_at: string | null;
   resolution_due_at: string | null;
+  escalation_level: number;
+  /** Share of the running phase's SLA used (S3-02); null when none runs. */
+  sla_used_pct: number | null;
+  /** FR-PUB-04: upvotes at the institution's threshold. */
+  is_trending: boolean;
   upvote_count: number;
   message_count: number;
   created_at: string;
@@ -119,6 +124,10 @@ export type Message = {
 
 export type ComplaintDetail = Overview & {
   receipt_hash: string;
+  resolution_summary: string | null;
+  resolved_at: string | null;
+  closed_at: string | null;
+  reopen_count: number;
   revisions: Revision[];
   attachments: Attachment[];
   decision: Decision | null;
@@ -238,4 +247,151 @@ export const ROLE_LABELS: Record<Role, string> = {
   WORKER: "Worker",
   INSTITUTION_ADMIN: "Institution Admin",
   PLATFORM_OPERATOR: "Platform Operator",
+};
+
+/** GET /admin/escalations (S3-02). */
+export type Escalation = {
+  complaint_id: number;
+  public_ref: string;
+  title: string;
+  department_name: string | null;
+  status: string;
+  priority: Priority;
+  escalated_at: string | null;
+};
+
+/** GET /complaints/{id}/timeline (S3-03). */
+export type TimelineEntry = {
+  log_id: number;
+  created_at: string;
+  action_type: string;
+  prev_status: string | null;
+  new_status: string | null;
+  actor_role: string;
+  actor_name: string | null;
+  details: Record<string, unknown>;
+};
+
+/** GET/POST /admin/log-checks (S3-03). */
+export type ChainCheck = {
+  check_id: number;
+  checked_at: string;
+  head_log_id: number | null;
+  head_hash: string | null;
+  broken_log_id: number | null;
+};
+
+/** GET /notifications (S3-04). */
+export type Inbox = {
+  unread_count: number;
+  latest_id: number | null;
+  email_optional_events: boolean;
+  items: {
+    notification_id: number;
+    complaint_id: number | null;
+    message: string;
+    link: string;
+    created_at: string;
+    read_at: string | null;
+    email_status: string;
+  }[];
+};
+
+/** A card of the public feed (S4-01, GET /public/complaints). */
+export type FeedCard = {
+  complaint_id: number;
+  public_ref: string;
+  title: string;
+  description: string;
+  location: string | null;
+  display_status: "PENDING" | "IN_PROGRESS" | "RESOLVED";
+  category_id: number;
+  category_name: string;
+  department_name: string | null;
+  is_anonymous: boolean;
+  author_name: string | null;
+  is_mine: boolean;
+  upvote_count: number;
+  has_upvoted: boolean;
+  is_trending: boolean;
+  comment_count: number;
+  image_id: number | null;
+  created_at: string;
+};
+
+export type FeedPage = { items: FeedCard[]; has_more: boolean };
+
+export type FeedDetail = FeedCard & {
+  timeline: { created_at: string; new_status: string }[];
+  comments: {
+    comment_id: number;
+    body: string;
+    created_at: string;
+    author_name: string;
+    is_complainant: boolean;
+    is_mine: boolean;
+    is_hidden: boolean;
+    hidden_reason: string | null;
+  }[];
+};
+
+/** GET /moderation/reports (S4-01). */
+export type AbuseReport = {
+  report_id: number;
+  complaint_id: number;
+  public_ref: string;
+  title: string;
+  comment_id: number | null;
+  comment_body: string | null;
+  reason: string;
+  created_at: string;
+  report_count: number;
+};
+
+/** GET /reports (S4-02). Counts that may be masked ("<5", FR-RPT-10) are text. */
+export type Reports = {
+  by_status: { status: string; complaints: number }[];
+  summary: {
+    row_level: number;
+    department_name: string;
+    category_name: string;
+    open_count: string;
+    closed_count: string;
+    total: string;
+  }[];
+  ageing: { age_bucket: string; level_0: number; level_1: number; level_2: number; total: number }[];
+  hotspots: { hotspot_rank: number; location: string; category_name: string; complaints: string }[];
+  monthly: { month: string; complaints: number; previous_month: number | null; change_pct: number | null }[];
+};
+
+/** GET /complaints/mine/counts (FR-RPT-02). */
+export type ComplaintCounts = { total: number; resolved: number; pending: number };
+
+/** Weekly duty window (0 = Sunday), or "24/7" (S4-03). */
+export type DutyWindow = { day: number; start: string; end: string };
+
+export type EmergencyContact = {
+  emergency_contact_id: number;
+  department_id: number | null;
+  department_name: string | null;
+  display_name: string;
+  designation: string;
+  phone: string;
+  alt_phone: string | null;
+  duty_hours: "24/7" | DutyWindow[];
+  is_primary: boolean;
+  is_official_number: boolean;
+  consent_at: string | null;
+  on_duty: boolean;
+  is_stale: boolean;
+  verified_at: string;
+  can_manage: boolean;
+};
+
+/** GET /emergency/contacts. */
+export type EmergencyDirectory = {
+  contacts: EmergencyContact[];
+  manageable_departments: { department_id: number; name: string }[];
+  can_manage_institution_wide: boolean;
+  departments_without_contact: { department_id: number; name: string }[];
 };

@@ -112,14 +112,19 @@ These are deliberate; change them only with the team's agreement.
 9. **Email domains are a table** (`institution_domain`), not `TEXT[]` on
    `institution`, for the same reasons, and so a domain belongs to one
    institution only.
-10. **No indexes beyond keys yet.** The course requires before/after
-    `EXPLAIN ANALYZE` evidence for the performance feature. Indexes are added
-    by S3-05 and TH-03 against 50k seeded rows, with the plans recorded in the
-    report. (Exception: `uq_work_order_one_active` is a rule, not a speed-up.)
-11. **`entry_hash` and `prev_hash` are nullable for now.** `trg_log_hash`
-    (S3-03) fills them; the same migration makes them `NOT NULL`.
-12. **`review_due_at` and `resolution_due_at` are nullable for now.**
-    `compute_due_at` (S3-02) fills them.
+10. **Indexes only with evidence.** `0029_indexes.sql` adds the indexes
+    for the main screens and the audit queries, each measured before and
+    after on 50k seeded complaints (`docs/performance.md`). Besides keys,
+    `uq_work_order_one_active` is a rule, not a speed-up.
+11. **`entry_hash` and `prev_hash` are `NOT NULL` (0026).** `trg_log_hash`
+    computes them, whatever the writer sends; the first entry of an
+    institution chains to 64 zeros. `log_id` is drawn inside the trigger
+    after a per-institution advisory lock, so log_id order is chain order.
+12. **`review_due_at` and `resolution_due_at` stay nullable.** Each is set
+    when its phase starts (`trg_complaint_sla`, 0025): review on filing or
+    re-review, resolution on approval or reopen. `sla_started_at` marks the
+    start of the running phase; `sla_warned_at` and `escalated_at` make the
+    75% warning and each escalation level happen once per phase.
 
 ## Roles, row-level security and the request context
 
@@ -169,9 +174,17 @@ designated sensitive-case reviewers, FR-REV-07); Management of the
 department it is routed to; a worker with a live work order on it. Every
 Sprint 2 routine checks this (`lock_accessible_complaint`), and
 `v_complaint_overview` lists only these complaints; out of scope looks the
-same as missing (`P0002`, 404). Staff can still read all the institution's
-complaint *rows* directly; moving this scope into the row-level policies is
-S3-05.
+same as missing (`P0002`, 404).
+
+**Privacy in the rows (S3-05, `0028`).** The complaint row policy is the
+working scope above plus the public feed (PUBLIC, APPROVED or later, not
+sensitive: FR-PUB-01/08), so no query can see a complaint out of scope.
+`v_complaint_in_scope` is the working scope alone; `can_access_complaint`
+and `v_complaint_overview` read it. Revisions, review decisions, work
+orders and log entries follow the working scope; public comments and the
+complaint's own photos follow the feed. The scope is written inline (in the
+policy and the view) with each per-user value in `(SELECT ...)`, so it is
+computed once per query (`docs/performance.md`).
 
 **Views** (`0022`, `security_invoker`, so the caller's row-level security
 applies): `v_complaint_overview`, one row per complaint the caller may work
@@ -256,11 +269,23 @@ triggers, functions or procedures, owned by the backlog item listed.
 | Amendments only after review starts, never edited; 5 more files in all (FR-SUB-11) | `add_amendment`, `edit_comment`, `trg_attachment_limit` | done (S2-02) |
 | At most 3 files per message; voice only on the complaint (FR-COM-04) | `trg_attachment_limit`, `fk_attachment_comment` | done (S2-05) |
 | Making a complaint private needs a reason, is logged (FR-REV-06) | `make_complaint_private` | done (S2-02) |
-| Only valid status transitions (FR-SLA-01, 4.2) | `can_transition`, `trg_status_guard` | S3-01 |
-| Reopen within 7 days, at most twice (BR-05) | `reopen_complaint` | S3-01 |
-| SLA deadlines and escalation (4.4) | `compute_due_at`, `sla_used_pct`, `escalate_overdue` | S3-02 |
-| Log is append-only and hash-chained (FR-AUD-02/03) | `trg_log_locked`, `trg_log_hash`, `trg_audit` | S3-03 |
-| Upvote once, not your own, public only (FR-PUB-04) | trigger; `trg_upvote_count` keeps `upvote_count` | S4-01 |
+| Only valid status transitions (FR-SLA-01, 4.2); CLOSED is read-only (FR-RES-04) | `can_transition`, `trg_status_guard` (0024) | done (S3-01) |
+| Reopen within 7 days, at most twice by the complainant, with a reason (BR-05) | `reopen_complaint` | done (S3-01) |
+| Accept a fix (with a summary) or reject it (with a reason) (FR-RES-01); no resolving your own complaint (BR-11) | `resolve_complaint` | done (S3-01) |
+| Priority raised by reviewers or Management, lowered only by Management with a note (BR-12) | `set_priority` | done (S3-01) |
+| One re-review, within 7 days of the discard, by a different reviewer (BR-04) | `request_re_review`, `claim_complaint` | done (S3-01) |
+| Auto-close 7 days after RESOLVED (BR-09) | `close_resolved_complaints` (via `run_timers`) | done (S3-01) |
+| SLA deadlines and escalation (4.4; FR-SLA-04/05/06): calendar hours for Urgent and sensitive, working hours otherwise; warning at 75%; level 1 at 100% (+1 priority), level 2 at 150% or unassigned 4 working hours after level 1; never reassigns | `sla_hours`, `compute_due_at`, `working_hours_between`, `sla_used_pct`, `trg_complaint_sla`, `escalate_overdue` (from `run_timers`), `escalated_complaints` (0025) | done (S3-02) |
+| Log is append-only and hash-chained (FR-AUD-02/03), verified daily and on demand (FR-AUD-04/05) | `trg_log_locked` (UPDATE, DELETE, TRUNCATE, for every role), `trg_log_hash`, `verify_log_chain`, `check_log_chain`, `check_log_chains_daily` (from `run_timers`), `log_chain_check` (0026). Every routine logs its own action with `log_action`, so there is no generic `trg_audit` | done (S3-03) |
+| Timeline filtered for the viewer (FR-AUD-08); public receipt check (FR-AUD-06) | `complaint_timeline`, `verify_receipt` (0026) | done (S3-03) |
+| Who is notified of what (FR-NOT-01, Table 11); never the actor; optional emails can be turned off, mandatory ones cannot (FR-NOT-03); email retries for 24 h, then FAILED (FR-NOT-05); a broken log chain alerts the admin (FR-AUD-04) | `trg_notify` (deferred to commit, reads the action log), `notify`, `complaint_reviewers`, `set_email_preference`, `take_notification_emails`, `email_result`, `record_chain_check` (0027) | done (S3-04) |
+| A complaint's rows follow the viewer's scope; the public feed shows PUBLIC, approved-or-later, non-sensitive complaints to every member; seeing a complaint in the feed is not working on it (FR-PRV-01/02, FR-PUB-01/08, BR-10) | `p_complaint_scope` (SELECT), `p_complaint_update`, `v_complaint_in_scope`, `can_access_complaint`, child-table policies (0028) | done (S3-05) |
+| Upvote once, not your own, feed complaints only (FR-PUB-04); trending at the institution's threshold | `upvote_complaint`, `uq_upvote_once`, `trg_upvote_count` (statement-level, transition table), `institution.upvote_threshold` (0031) | done (S4-01) |
+| Public comments 1–1000 characters on feed complaints (FR-PUB-05); anonymous authors stay anonymous (FR-PUB-03); the public timeline hides internal steps | `add_public_comment`, `public_author_name`, `v_public_feed`, `public_timeline`, `public_comments` (0031) | done (S4-01) |
+| Reports only for Management (own department) and the Institution Admin (institution); sensitive-category counts below 5 shown as "<5" (FR-RPT-08/10) | `report_base` (definer, role and scope), `report_count` (0032) | done (S4-02) |
+| Emergency contacts: the admin manages all and the institution-wide numbers, Management their own department (FR-EMC-01/06); E.164 numbers, duty hours "24/7" or weekly windows, official number or a recorded agreement (FR-EMC-08); one primary per department, deactivated last (BR-14); on-duty first (FR-EMC-05); stale after 90 days (FR-EMC-09); call taps logged (FR-EMC-10) | `emergency_contact` checks and policies, `uq_emergency_contact_one_primary`, `can_manage_emergency_contact`, `valid_duty_hours`, `is_on_duty`, `add_emergency_contact`, `update_emergency_contact`, `deactivate_emergency_contact`, `confirm_emergency_contacts`, `log_emergency_call`, `emergency_directory`, `departments_without_emergency_contact` (0034) | done (S4-03) |
+| Rate limits (NFR-SEC-06): per address on sign-in 10/min, sign-up 10/h, email codes 10/min, password links 5/15 min, receipt check 30/min; comments 20 per 10 min per author | `check_rate_limit`, `rate_limit` (unlogged), `trg_comment_rate_limit` (0035), `ix_comment_author` (0036) | done (TH-03) |
+| Abuse reports once per reporter and target; only the Authority resolves them, with a note: hide the comment, make the complaint private, or dismiss (FR-PUB-06) | `report_abuse`, `uq_abuse_report_once`, `resolve_abuse_report`, `abuse_report` policy (0031) | done (S4-01) |
 
 ## Routines built so far
 
@@ -302,6 +327,14 @@ Every one has pgTAP tests (`db/tests/0006`–`0013`).
 | `start_work_order`, `mark_work_order_fixed`, `lock_own_work_order` | procedure, functions | Worker starts, then marks fixed with a note (AWAITING_VERIFICATION) | S2-04 |
 | `add_comment`, `add_amendment`, `edit_comment`, `add_comment_attachment` | functions, procedure | Thread messages, internal notes, amendments, their files | S2-05, S2-02 |
 | `complaint_thread`, `user_label`, `check_message_body` | functions (`user_label` definer) | The thread as the caller may see it | S2-05 |
+| `can_transition`, `trg_status_guard` | function, BEFORE trigger | The state table of SRS 4.2; CLOSED read-only | S3-01 |
+| `resolve_complaint`, `confirm_resolution`, `reopen_complaint` | procedures | Verify a fix, confirm (CLOSED), reopen | S3-01 |
+| `set_priority`, `request_re_review` | procedures | BR-12 priority changes; BR-04 re-review | S3-01 |
+| `department_manager`, `check_status_note` | functions (`department_manager` definer) | Least-busy manager; status note rules | S3-01 |
+| `close_resolved_complaints`, `run_timers` | procedures (definer, cursor) | Auto-close; every timer, called by the scheduler each minute | S3-01 |
+| `add_emergency_contact`, `update_emergency_contact`, `deactivate_emergency_contact`, `confirm_emergency_contacts`, `log_emergency_call`, `emergency_directory`, `departments_without_emergency_contact`, `valid_duty_hours`, `is_on_duty` | functions, procedures | Emergency contacts (0034, tests in `0021`) | S4-03 |
+| `report_base`, `report_by_status`, `report_status_summary` (ROLLUP), `report_backlog_ageing`, `report_hotspots` (RANK), `report_monthly_volume` (LAG), `report_count`, `is_open_status`, `my_complaint_counts` | functions | Reports R1, R3, hotspots, monthly volume; profile counters (0032, tests in `0020`) | S4-02 |
+| `in_public_feed`, `upvote_complaint`, `trg_upvote_count`, `add_public_comment`, `report_abuse`, `resolve_abuse_report`, `public_timeline`, `public_comments`, `public_author_name`, `v_public_feed` | functions, procedure, trigger, view | The public feed and its moderation (0031, tests in `0019`) | S4-01 |
 
 ## Routine roadmap
 
@@ -324,14 +357,25 @@ all have one).
 | `worker_load` | function | Open orders weighted by priority (Urgent 3, High 2, Medium 1, Low 1) | Mahir Labib | S2-03 |
 | `suggest_worker` | function | Least-loaded eligible worker | Mahir Labib | S2-03 |
 | `sla_used_pct` | function | Share of SLA time used | Mahir Labib | S3-02 |
+| `sla_hours`, `sla_uses_calendar`, `working_hours_between` | functions | Policy hours (category, parent, default); which clock; elapsed working hours | Mahir Labib | S3-02 |
+| `trg_complaint_sla` | BEFORE trigger | Set the deadline when a phase starts | Mahir Labib | S3-02 |
+| `escalated_complaints` | function (definer) | Level-2 escalations for the admin | Mahir Labib | S3-02 |
 | `can_transition` | function | Is this status change allowed? | Zahin Ahmed | S3-01 |
 | `verify_log_chain` | function | First tampered log entry | Abrar Faiyaz | S3-03 |
 | `trg_status_guard` | BEFORE trigger | Block invalid status moves | Zahin Ahmed | S3-01 |
 | `trg_new_complaint` | BEFORE trigger | Sensitive → private | Mahir Labib | S1-05 |
 | `trg_log_hash` | BEFORE trigger | Chain log hashes | Abrar Faiyaz | S3-03 |
 | `trg_log_locked` | BEFORE trigger | Log is append-only | Abrar Faiyaz | S3-03 |
-| `trg_audit` | AFTER trigger | Write the audit row | Abrar Faiyaz | S3-03 |
+| `check_log_chain`, `check_log_chains_daily`, `record_chain_check` | function, procedure | On-demand and daily chain checks | Abrar Faiyaz | S3-03 |
+| `complaint_timeline` | function (definer) | The log of one complaint, filtered for the viewer | Abrar Faiyaz | S3-03 |
+| `verify_receipt` | function (definer) | Public receipt check | Mahir Labib | S3-03 |
+| `trg_notify` | AFTER constraint trigger (deferred) | Notifications from each log entry | Eshad Bin Reza | S3-04 |
+| `take_notification_emails`, `email_result` | function, procedure | Email queue with back-off | Eshad Bin Reza | S3-04 |
+| `mark_notifications_read`, `set_email_preference` | procedures | Bell and email setting | Eshad Bin Reza | S3-04 |
 | `trg_upvote_count` | AFTER statement trigger | Recount upvotes | Mueej Al Basit | S4-01 |
+| `upvote_complaint`, `add_public_comment`, `report_abuse`, `resolve_abuse_report` | procedure, functions | Feed actions and moderation | Mueej Al Basit | S4-01 |
+| `v_public_feed`, `public_timeline`, `public_comments` | view, functions (definer) | What the feed shows | Mueej Al Basit | S4-01 |
+| `report_base`, `report_by_status`, `report_status_summary`, `report_backlog_ageing`, `report_hotspots`, `report_monthly_volume`, `my_complaint_counts` | functions (analytic: ROLLUP, RANK, LAG, FILTER) | Reports and profile counters | Abrar Faiyaz | S4-02 |
 
 Course minimums (Lab 4 handout): 3 functions, 3 procedures with transaction
 control, 3 triggers (at least one BEFORE, one AFTER, one statement-level), a
@@ -347,8 +391,10 @@ as a new migration with the item that first needs it:
 
 | Table | SRS | Item |
 |---|---|---|
-| `notification` | 6.2.4 | S3-04 |
-| `emergency_contact` | 6.2.4 | S4-03 |
+| `log_chain_check` | FR-AUD-04/05 | S3-03 ✓ (0026) |
+| `notification` | 6.2.4 | S3-04 ✓ (0027) |
+| `abuse_report` | FR-PUB-06 | S4-01 ✓ (0031) |
+| `emergency_contact` | 6.2.4 | S4-03 ✓ (0034; no `user_id`: contacts are typed names, FR-EMC-01) |
 | `ai_classification` | 6.2.4 | S4-04 |
 
 ## Working with migrations
@@ -397,6 +443,12 @@ as a new migration with the item that first needs it:
 - Each test can be checked by mutation: drop the constraint in a copy of the
   database and confirm the suite fails. At Sprint 0 every one of the 98
   constraints was confirmed this way.
+- **Every function, procedure and trigger is named in a test** (TH-01):
+  `npm run test:routines` (part of `npm test` and CI) lists them from the
+  catalogue and fails if one appears in no file of `db/tests`. Helpers
+  reached only through their callers are tested by name in
+  `0023_helpers_test.sql`. The API has a role-by-endpoint access matrix and
+  tenant-isolation checks in `backend/tests/test_access_matrix.py`.
 - For each routine test at least: the normal path, each rule it enforces
   (`throws_ok` with the SQLSTATE), and its effect on `action_log`.
 - Useful SQLSTATEs: `23505` unique, `23503` foreign key, `23514` check,
@@ -409,7 +461,9 @@ as a new migration with the item that first needs it:
 `0001_iut_config.sql` creates the IUT pilot institution, its departments,
 the default categories (SRS 4.5) and the default SLA table (SRS 4.4). `0002_dev_users.sql` adds one active account per role (usernames
 `operator`, `admin`, `authority`, `facilities`, `electrician`, `student`), all
-with the password `Dev-pass-2026` (Argon2id hash in the file). Seeds
+with the password `Dev-pass-2026` (Argon2id hash in the file).
+`0003_emergency_contacts.sql` adds made-up emergency contacts (two
+institution-wide numbers, Facilities and the Provost Office). Seeds
 must be safe to run twice (`ON CONFLICT DO NOTHING`). The 50k-row
 performance dataset belongs to TH-03.
 

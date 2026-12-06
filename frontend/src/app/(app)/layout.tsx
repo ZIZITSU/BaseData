@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { NotificationBell } from "@/components/notification-bell";
+
 import { BottomNav, BottomNavLinks } from "./bottom-nav";
 
 // Complainant screens: mobile first, with the bottom navigation (UI-01).
@@ -18,6 +20,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           >
             ClearIssue
           </Link>
+          <NotificationBell />
         </div>
       </header>
       <main id="main" className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 pt-5 pb-28">{children}</main>
