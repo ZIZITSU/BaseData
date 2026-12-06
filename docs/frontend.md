@@ -49,7 +49,7 @@ Build each route in the sprint whose backlog item needs it. Built so far
 | `/public` | Public feed: search, filter by status and category, newest or most upvoted, "me too", trending badge | members (staff too) | S4-01 ✓ |
 | `/public/[id]` | Feed card, public timeline, comments, report a complaint or comment | members | S4-01 ✓ |
 | `/review/moderation` | Open abuse reports: hide comment, make private, dismiss (with a reason) | Complaint Authority | S4-01 ✓ |
-| `/emergency` | Emergency contacts | members | S4-03 |
+| `/emergency` | Emergency directory: 999 banner, search and department filter, on-duty first, Call (logged) and Copy; add, edit, deactivate and confirm for the admin and Management; departments without a contact (admin) | everyone signed in | S4-03 ✓ |
 | `/review` | Review queue: claim, release, approve and route, discard | Complaint Authority | S2-01 ✓ |
 | `/manage` | Management dashboard: stat bar, filters, assign, reassign, unassign | Management | S2-04 ✓ |
 | `/tasks` | Worker tasks: start, mark fixed with photos (mobile layout) | Worker | S2-04 ✓ |

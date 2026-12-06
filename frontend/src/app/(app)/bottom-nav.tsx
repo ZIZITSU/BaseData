@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// UI-01: Home, Public (the feed, S4-01), Profile.
+// UI-01: Home, Public (the feed, S4-01), Emergency (FR-EMC-03), Profile.
 const ITEMS = [
   { href: "/", label: "Home" },
   { href: "/public", label: "Public" },
+  { href: "/emergency", label: "Emergency" },
   { href: "/profile", label: "Profile" },
 ];
 

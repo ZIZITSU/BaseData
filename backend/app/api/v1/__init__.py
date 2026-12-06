@@ -9,6 +9,7 @@ from app.api.v1 import (
     auth,
     categories,
     complaints,
+    emergency,
     health,
     lifecycle,
     manage,
@@ -35,3 +36,4 @@ router.include_router(tasks.router)
 router.include_router(notifications.router)
 router.include_router(public.router)
 router.include_router(reports.router)
+router.include_router(emergency.router)

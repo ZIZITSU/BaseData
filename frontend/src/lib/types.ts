@@ -366,3 +366,32 @@ export type Reports = {
 
 /** GET /complaints/mine/counts (FR-RPT-02). */
 export type ComplaintCounts = { total: number; resolved: number; pending: number };
+
+/** Weekly duty window (0 = Sunday), or "24/7" (S4-03). */
+export type DutyWindow = { day: number; start: string; end: string };
+
+export type EmergencyContact = {
+  emergency_contact_id: number;
+  department_id: number | null;
+  department_name: string | null;
+  display_name: string;
+  designation: string;
+  phone: string;
+  alt_phone: string | null;
+  duty_hours: "24/7" | DutyWindow[];
+  is_primary: boolean;
+  is_official_number: boolean;
+  consent_at: string | null;
+  on_duty: boolean;
+  is_stale: boolean;
+  verified_at: string;
+  can_manage: boolean;
+};
+
+/** GET /emergency/contacts. */
+export type EmergencyDirectory = {
+  contacts: EmergencyContact[];
+  manageable_departments: { department_id: number; name: string }[];
+  can_manage_institution_wide: boolean;
+  departments_without_contact: { department_id: number; name: string }[];
+};

@@ -20,6 +20,9 @@ export function ConsoleShell({ title, children }: { title: string; children: Rea
             <Link href="/public" className={textLink}>
               Public feed
             </Link>
+            <Link href="/emergency" className={textLink}>
+              Emergency
+            </Link>
             <NotificationBell />
             <SignOutButtons />
           </div>

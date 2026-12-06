@@ -283,6 +283,7 @@ triggers, functions or procedures, owned by the backlog item listed.
 | Upvote once, not your own, feed complaints only (FR-PUB-04); trending at the institution's threshold | `upvote_complaint`, `uq_upvote_once`, `trg_upvote_count` (statement-level, transition table), `institution.upvote_threshold` (0031) | done (S4-01) |
 | Public comments 1–1000 characters on feed complaints (FR-PUB-05); anonymous authors stay anonymous (FR-PUB-03); the public timeline hides internal steps | `add_public_comment`, `public_author_name`, `v_public_feed`, `public_timeline`, `public_comments` (0031) | done (S4-01) |
 | Reports only for Management (own department) and the Institution Admin (institution); sensitive-category counts below 5 shown as "<5" (FR-RPT-08/10) | `report_base` (definer, role and scope), `report_count` (0032) | done (S4-02) |
+| Emergency contacts: the admin manages all and the institution-wide numbers, Management their own department (FR-EMC-01/06); E.164 numbers, duty hours "24/7" or weekly windows, official number or a recorded agreement (FR-EMC-08); one primary per department, deactivated last (BR-14); on-duty first (FR-EMC-05); stale after 90 days (FR-EMC-09); call taps logged (FR-EMC-10) | `emergency_contact` checks and policies, `uq_emergency_contact_one_primary`, `can_manage_emergency_contact`, `valid_duty_hours`, `is_on_duty`, `add_emergency_contact`, `update_emergency_contact`, `deactivate_emergency_contact`, `confirm_emergency_contacts`, `log_emergency_call`, `emergency_directory`, `departments_without_emergency_contact` (0034) | done (S4-03) |
 | Abuse reports once per reporter and target; only the Authority resolves them, with a note: hide the comment, make the complaint private, or dismiss (FR-PUB-06) | `report_abuse`, `uq_abuse_report_once`, `resolve_abuse_report`, `abuse_report` policy (0031) | done (S4-01) |
 
 ## Routines built so far
@@ -330,6 +331,7 @@ Every one has pgTAP tests (`db/tests/0006`–`0013`).
 | `set_priority`, `request_re_review` | procedures | BR-12 priority changes; BR-04 re-review | S3-01 |
 | `department_manager`, `check_status_note` | functions (`department_manager` definer) | Least-busy manager; status note rules | S3-01 |
 | `close_resolved_complaints`, `run_timers` | procedures (definer, cursor) | Auto-close; every timer, called by the scheduler each minute | S3-01 |
+| `add_emergency_contact`, `update_emergency_contact`, `deactivate_emergency_contact`, `confirm_emergency_contacts`, `log_emergency_call`, `emergency_directory`, `departments_without_emergency_contact`, `valid_duty_hours`, `is_on_duty` | functions, procedures | Emergency contacts (0034, tests in `0021`) | S4-03 |
 | `report_base`, `report_by_status`, `report_status_summary` (ROLLUP), `report_backlog_ageing`, `report_hotspots` (RANK), `report_monthly_volume` (LAG), `report_count`, `is_open_status`, `my_complaint_counts` | functions | Reports R1, R3, hotspots, monthly volume; profile counters (0032, tests in `0020`) | S4-02 |
 | `in_public_feed`, `upvote_complaint`, `trg_upvote_count`, `add_public_comment`, `report_abuse`, `resolve_abuse_report`, `public_timeline`, `public_comments`, `public_author_name`, `v_public_feed` | functions, procedure, trigger, view | The public feed and its moderation (0031, tests in `0019`) | S4-01 |
 
@@ -391,7 +393,7 @@ as a new migration with the item that first needs it:
 | `log_chain_check` | FR-AUD-04/05 | S3-03 ✓ (0026) |
 | `notification` | 6.2.4 | S3-04 ✓ (0027) |
 | `abuse_report` | FR-PUB-06 | S4-01 ✓ (0031) |
-| `emergency_contact` | 6.2.4 | S4-03 |
+| `emergency_contact` | 6.2.4 | S4-03 ✓ (0034; no `user_id`: contacts are typed names, FR-EMC-01) |
 | `ai_classification` | 6.2.4 | S4-04 |
 
 ## Working with migrations
@@ -452,7 +454,9 @@ as a new migration with the item that first needs it:
 `0001_iut_config.sql` creates the IUT pilot institution, its departments,
 the default categories (SRS 4.5) and the default SLA table (SRS 4.4). `0002_dev_users.sql` adds one active account per role (usernames
 `operator`, `admin`, `authority`, `facilities`, `electrician`, `student`), all
-with the password `Dev-pass-2026` (Argon2id hash in the file). Seeds
+with the password `Dev-pass-2026` (Argon2id hash in the file).
+`0003_emergency_contacts.sql` adds made-up emergency contacts (two
+institution-wide numbers, Facilities and the Provost Office). Seeds
 must be safe to run twice (`ON CONFLICT DO NOTHING`). The 50k-row
 performance dataset belongs to TH-03.
 
