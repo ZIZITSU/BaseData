@@ -9,6 +9,80 @@ was decided, and what the next person should know.
 
 ---
 
+## 2026-12-06 · Sprints 3 and 4 and most of hardening (S3-01 – S3-05, S4-01 – S4-03, TH-01, TH-02, TH-03)
+
+**Who**: Mahir Labib (on branch `mahir`, one commit per item; the backlog
+owners should read the code credited to them before the viva).
+
+**Delivered**
+
+- **S3-01 – S3-05** (migrations 0024–0029): the lifecycle state machine and
+  scheduler, SLA deadlines and escalation, the hash-chained append-only log
+  with timeline and public receipt check, notifications (bell and emails with
+  retries), privacy in the row policies, and the indexes with before/after
+  evidence (`docs/performance.md`).
+- **S4-01 Public feed** (0030–0031): approved, public, non-sensitive
+  complaints for every member (`/public`, `/public/[id]`), search, status and
+  category filters, newest or most upvoted, "me too" upvotes (statement-level
+  `trg_upvote_count`), a Trending badge at the institution's threshold,
+  public comments, abuse reports, and the Authority's moderation queue
+  (`/review/moderation`: hide comment, make private, dismiss). The 0028
+  policies were split so that seeing a complaint in the feed never allows
+  changing it.
+- **S4-02 Reports** (0032): `report_base` (definer; admin = institution,
+  Management = department) and analytic queries on top of it: R1 by status
+  and a department × category ROLLUP, R3 backlog ageing by escalation level,
+  the top 10 hotspots (RANK), the monthly volume (LAG). Counts of sensitive
+  categories below 5 are "<5". `/reports` for Management and the admin;
+  counters on `/profile`.
+- **S4-03 Emergency contacts** (0033–0034): `emergency_contact` with E.164
+  numbers, duty hours ("24/7" or weekly windows), consent for personal
+  numbers, one primary per department, 90-day confirmation; `/emergency`
+  (999 banner, search, on duty first, Call is logged, Copy) with add, edit,
+  deactivate and confirm for the admin and Management. Seed contacts in
+  `db/seeds/0003_emergency_contacts.sql`.
+- **TH-03 (part)** (0035–0036): rate limits counted in the database per
+  client address (sign-in 10/min, sign-up, email codes, password links,
+  receipt check) and per author for comments; `ix_comment_author` with
+  EXPLAIN evidence (Q11), report timing (Q12).
+- **TH-01**: `backend/tests/test_access_matrix.py` (every role × every
+  screen's endpoint, signed-out 401, tenant isolation), and
+  `npm run test:routines` (in `npm test` and CI): every function, procedure
+  and trigger is named in a pgTAP test; `0023_helpers_test.sql` covers the
+  helpers that were tested only through their callers.
+- **TH-02 (part)**: `e2e/` with Playwright; `npm run test:e2e` takes one
+  complaint from filing to closed through the real screens, one role at a
+  time.
+
+**Verified**: `npm run lint`, `npm run reset-db`, `npm test` (829 pgTAP in
+23 files, all 150 routines covered, 162 pytest) and `npm run test:e2e`
+pass. The feed, moderation, reports and emergency screens were checked in
+the browser.
+
+**Not done / decisions**
+
+- AI (S4-04, S4-05) is left for later, as agreed. FD-01 (cloud VM) not done.
+- TH-02: the usability test with 10 users, and the responsive and
+  accessibility checks, need people; only the Playwright test exists.
+- TH-03: no OWASP scan yet, and attachments are still `NOT_SCANNED`.
+- Rate limits count per `X-Forwarded-For` address. The Next.js rewrite
+  passes that header through but does not add one, so FD-01's HTTPS proxy
+  must set it (architecture decision 22). In development every browser
+  shares one address.
+- Emergency contacts are typed names, not links to staff accounts; FR-EMC-07
+  (contact on the complaint form), FR-EMC-11 (file after a call) and
+  FR-EMC-12 (offline cache) are Should items not built.
+- Reports: no CSV/PDF export and no R2, R4, R6 or R7 yet (Release 2 in the SRS).
+- `docs/er-diagram.dot` is regenerated but the PNG/SVG need graphviz:
+  run `make er-diagram` on a machine that has it.
+- `npm run test:db` assumes a freshly reset database; after
+  `npm run seed:bulk`, run `npm run reset-db` before testing.
+
+**Next**: S4-04/S4-05 (AI), then FD-01 (deploy with an HTTPS proxy that sets
+`X-Forwarded-For`), the OWASP scan, and the usability test.
+
+---
+
 ## 2026-12-04 · `npm run dev` for the whole stack (tooling)
 
 **Who**: Mahir Labib.
