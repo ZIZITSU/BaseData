@@ -37,6 +37,13 @@ was decided, and what the next person should know.
   in hours + 2)^1.5`. No index (it changes with the clock); 12 ms on the
   bulk data, 45 ms through the view (`docs/performance.md`, Q13).
 
+- **Notion-like restyle** (same day, after feedback that the first version
+  looked dated): white canvas, warm `sidebar` (desktop navigation with logo
+  and search), warm text `#37352f`, hairline borders, soft status and
+  category tags, Inter, links as text with a soft underline, and subtle
+  motion (`animate-fade-in`, `animate-rise`, `animate-pop`, all behind
+  `motion-safe:`). The feed has a page title, quiet tabs and a filter list.
+
 **Verified**: `npm run lint`, `npm run reset-db`, `npm test` (838 pgTAP in
 24 files, all 150 routines covered, 164 pytest), `npm run test:e2e`; every
 screen checked in the browser at 1366 px and 390 px.
