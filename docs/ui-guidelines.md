@@ -2,7 +2,7 @@
 
 The visual direction is a calm, document-like look in the spirit of Notion
 (changed in December 2026 from the team's first prototype, SRS 8.1.3): a
-white canvas, a warm off-white sidebar, warm dark text, hairline borders,
+white canvas, warm dark text, hairline borders,
 soft coloured tags, 6–8 px corners, Inter, and small, quick animations. No
 gradients, no heavy shadows. The public feed keeps its forum structure: an
 upvote column on each post, Hot / New / Top tabs, a list of categories, and
@@ -21,7 +21,6 @@ raw hex values in components. Shared control styles (`primaryButton`,
 | Token | Value | Use |
 |---|---|---|
 | `page`, `canvas` | `#ffffff` | Page, cards, inputs, the top bar |
-| `sidebar` | `#f7f7f5` | The desktop sidebar |
 | `ink`, `body` | `#37352f` | Headings and body text |
 | `muted` | `#6b6a66` | Secondary text, hints, inactive navigation (5.4:1 on white) |
 | `line` | `#e9e9e7` | Hairline borders and dividers |
@@ -59,12 +58,14 @@ Font: Inter through `next/font`.
   description, the photo, and an action bar (comments, department,
   report). The whole card links to the complaint; the controls on it stay
   clickable.
-- **Heading and tabs**: a large page title with a one-line description;
-  Hot (default; upvotes weighed down by age), New, Top (most upvoted).
-  Every sort and filter is a link, so a filtered feed can be shared.
-- **Filters** (desktop): categories and statuses in a quiet list on the
-  right. On a phone they are in the "Filter" menu next to the tabs, with
-  the search box.
+- **Just the posts**: no page heading or description. Above the posts, the
+  tabs Hot (default; upvotes weighed down by age), New, Top (most
+  upvoted), and a **Filter** menu on the right with the categories and
+  statuses. Active filters show as small removable tags. Every sort and
+  filter is a link, so a filtered feed can be shared.
+- **Upvotes only go up**: one per member, never on your own complaint, and
+  once given it cannot be taken back (the button stays filled and
+  disabled; the database refuses a second one). There is no downvote.
 - **Comments**: threaded; a reply indents under its parent with a thin
   thread line, up to 6 levels. The complainant's comments carry an "OP"
   tag.
@@ -91,17 +92,18 @@ SLA time left: normal text; amber (`pending-fg`) at 75% used; red
 
 ## Layout
 
-- Complainant screens: on a desktop a warm sidebar on the left (logo,
-  search, Home, Public, Emergency, Profile, the 999 reminder) and a slim
-  top bar with "New complaint", the bell and the profile; on a phone the
-  top bar holds the logo, bell and profile. Staff consoles have one top bar
-  with the logo, the console name, search, links and sign-out.
-- Complainant and worker screens: **mobile first** (from 360 px), bottom
-  navigation (Home, Public, Emergency, Profile), a persistent "New
-  complaint" button on Home (UI-01). From 1024 px the same links move to
-  the sidebar. Pages are one centred 42rem column; a page with a
-  `[data-wide]` element (the feed and a feed complaint, which have a side
-  panel) may be 64rem wide.
+- The **top bar** is always visible (sticky) on every screen: the logo on
+  the left, the **search in the centre**, and on the right "New complaint"
+  (complainants, from 640 px), the bell and the profile. Staff consoles
+  show the console name next to the logo and their links and sign-out on
+  the right.
+- Complainant and worker screens: **mobile first** (from 360 px), the
+  **bottom navigation** (Home, Public, Emergency, Profile) fixed at the
+  bottom on every screen size and above the content (UI-01), and on a
+  phone a persistent "New complaint" button on Home. The page keeps enough
+  bottom padding (and Home a spacer) that nothing is ever hidden under
+  them. Pages are one centred 42rem column; a page with a `[data-wide]`
+  element (a feed complaint, which has a side panel) may be 64rem wide.
 - Staff consoles: **desktop first**, fully usable at 1280 px.
 - Every list has an empty state that says what to do next, and a loading
   state (UI-05).
@@ -125,7 +127,7 @@ SLA time left: normal text; amber (`pending-fg`) at 75% used; red
 - Icon-only buttons have `aria-label`; live updates (new notifications,
   form errors) are announced (`role="status"` / `aria-live="polite"`).
 - Text contrast at least 4.5:1. The text tokens above meet it on white,
-  `sidebar` and `subtle`.
+  `subtle`.
 
 Before opening a PR with UI changes, run the `web-design-guidelines` skill
 on the changed files and fix what it finds.

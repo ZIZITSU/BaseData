@@ -42,7 +42,13 @@ was decided, and what the next person should know.
   and search), warm text `#37352f`, hairline borders, soft status and
   category tags, Inter, links as text with a soft underline, and subtle
   motion (`animate-fade-in`, `animate-rise`, `animate-pop`, all behind
-  `motion-safe:`). The feed has a page title, quiet tabs and a filter list.
+  `motion-safe:`).
+- **Layout simplified** (same day): the search is in the centre of an
+  always-visible top bar; the sidebar is gone and Home / Public / Emergency
+  / Profile are a fixed bottom bar on every screen size, with bottom
+  padding so nothing is hidden under it; the feed is just the posts, with
+  Hot / New / Top and a Filter menu (categories, statuses) and removable
+  filter tags. Upvotes stay one-way (no undo, no downvote).
 
 **Verified**: `npm run lint`, `npm run reset-db`, `npm test` (838 pgTAP in
 24 files, all 150 routines covered, 164 pytest), `npm run test:e2e`; every

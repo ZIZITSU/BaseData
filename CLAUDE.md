@@ -105,8 +105,8 @@ changes also `npm run reset-db && npm run test:db`.
 Project skills are in `.claude/skills/` and load automatically:
 
 - `frontend-design`: designing a screen. The direction is fixed by
-  `docs/ui-guidelines.md` (Notion-like: white canvas, warm sidebar, soft
-  tags, Inter, subtle motion; forum-style feed); follow it, do not restyle.
+  `docs/ui-guidelines.md` (Notion-like: white canvas, soft tags, Inter,
+  subtle motion; top bar with central search, bottom navigation); follow it, do not restyle.
 - `vercel-react-best-practices`: writing React/Next.js code.
 - `web-design-guidelines`: review changed UI files before every UI PR.
 
