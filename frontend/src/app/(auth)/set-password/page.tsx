@@ -47,7 +47,7 @@ async function SetPassword({ searchParams }: { searchParams: PageProps<"/set-pas
 export default function SetPasswordPage(props: PageProps<"/set-password">) {
   return (
     <>
-      <h1 className="mb-1 text-center text-xl font-semibold text-ink">Set your password</h1>
+      <h1 className="mb-1 text-center text-2xl font-bold tracking-tight text-ink">Set your password</h1>
       <Suspense fallback={<p className="text-center text-muted">Checking your link…</p>}>
         <SetPassword searchParams={props.searchParams} />
       </Suspense>

@@ -28,7 +28,7 @@ async function EditComplaint({ params }: { params: PageProps<"/complaints/[id]/e
   if (complaint.status !== "SUBMITTED") {
     return (
       <div className="flex flex-col gap-3">
-        <h1 className="text-xl font-semibold text-ink">Edit {complaint.public_ref}</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-ink">Edit {complaint.public_ref}</h1>
         <p>This complaint can no longer be edited because its review has started.</p>
         <Link href={`/complaints/${complaint.complaint_id}`} className={textLink}>
           Back to the complaint
@@ -39,7 +39,7 @@ async function EditComplaint({ params }: { params: PageProps<"/complaints/[id]/e
 
   return (
     <>
-      <h1 className="text-xl font-semibold text-ink">Edit {complaint.public_ref}</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-ink">Edit {complaint.public_ref}</h1>
       <p className="text-muted">You can edit until review starts. Your earlier version is kept.</p>
       <div className={card}>
         <EditComplaintForm complaint={complaint} categories={categories} />

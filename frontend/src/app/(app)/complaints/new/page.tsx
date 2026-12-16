@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "New complaint · ClearIssue" };
 export default function NewComplaintPage() {
   return (
     <>
-      <h1 className="text-xl font-semibold text-ink">New complaint</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-ink">New complaint</h1>
       <Suspense fallback={<p className="text-muted">Loading the form…</p>}>
         <NewComplaint />
       </Suspense>

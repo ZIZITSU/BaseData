@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { navItem } from "@/lib/ui";
+
 // UI-01: Home, Public (the feed, S4-01), Emergency (FR-EMC-03), Profile.
 const ITEMS = [
   { href: "/", label: "Home", icon: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
@@ -17,7 +19,7 @@ function isCurrent(pathname: string | null, href: string) {
 
 function Icon({ d }: { d: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 fill-none stroke-current stroke-2">
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[1.15rem] shrink-0 fill-none stroke-current stroke-[1.75]">
       <path d={d} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
@@ -33,7 +35,7 @@ export function BottomNavLinks({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-canvas pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-canvas/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
     >
       <ul className="mx-auto flex max-w-2xl">
         {ITEMS.map((item) => {
@@ -43,8 +45,8 @@ export function BottomNavLinks({ pathname }: { pathname: string | null }) {
               <Link
                 href={item.href}
                 aria-current={current ? "page" : undefined}
-                className={`flex flex-col items-center gap-0.5 py-2.5 text-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${
-                  current ? "font-bold text-ink" : "text-muted hover:text-ink"
+                className={`flex flex-col items-center gap-0.5 py-2.5 text-xs transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${
+                  current ? "font-semibold text-ink" : "text-muted hover:text-ink"
                 }`}
               >
                 <Icon d={item.icon} />
@@ -65,18 +67,11 @@ export function SideNav() {
 
 export function SideNavLinks({ pathname }: { pathname: string | null }) {
   return (
-    <nav aria-label="Main" className="sticky top-17 flex flex-col gap-0.5">
+    <nav aria-label="Main" className="flex flex-col gap-0.5">
       {ITEMS.map((item) => {
         const current = isCurrent(pathname, item.href);
         return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={current ? "page" : undefined}
-            className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-brand ${
-              current ? "bg-canvas font-bold text-ink" : "text-body hover:bg-canvas/60"
-            }`}
-          >
+          <Link key={item.href} href={item.href} aria-current={current ? "page" : undefined} className={navItem(current)}>
             <Icon d={item.icon} />
             {item.label}
           </Link>

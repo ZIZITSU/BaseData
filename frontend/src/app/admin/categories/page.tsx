@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Categories · ClearIssue Admin" };
 export default function CategoriesPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold text-ink">Categories</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-ink">Categories</h1>
       <Suspense fallback={<p className="text-muted">Loading categories…</p>}>
         <Categories />
       </Suspense>

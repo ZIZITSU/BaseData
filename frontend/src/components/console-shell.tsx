@@ -13,18 +13,17 @@ export function ConsoleShell({ title, children }: { title: string; children: Rea
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <TopBar title={title}>
-        <Link href="/public" className={`${textLink} hidden px-2 text-sm lg:inline`}>
+        <Link href="/public" className="hidden rounded-md px-2 py-1 text-sm text-muted transition-colors hover:bg-subtle hover:text-ink lg:inline">
           Public feed
         </Link>
-        <Link href="/emergency" className={`${textLink} hidden px-2 text-sm lg:inline`}>
+        <Link href="/emergency" className="hidden rounded-md px-2 py-1 text-sm text-muted transition-colors hover:bg-subtle hover:text-ink lg:inline">
           Emergency
         </Link>
         <NotificationBell />
         <SignOutButtons />
       </TopBar>
-      {/* The console sits on one white sheet over the grey page. */}
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col sm:px-4 sm:py-5">
-        <div className="flex flex-1 flex-col bg-canvas sm:rounded-md sm:border sm:border-line">{children}</div>
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col sm:pt-2">
+        <div className="flex flex-1 flex-col bg-canvas">{children}</div>
       </div>
     </div>
   );

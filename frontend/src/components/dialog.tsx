@@ -29,7 +29,7 @@ export function Dialog({
       ref={ref}
       aria-labelledby="dialog-title"
       onClose={onClose}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] overflow-y-auto overscroll-contain rounded-md bg-canvas p-0 text-body shadow-xl backdrop:bg-ink/40"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] overflow-y-auto overscroll-contain rounded-xl border border-line bg-canvas p-0 text-body shadow-[0_16px_48px_-12px_rgb(55_53_47/0.3)] backdrop:bg-ink/25 backdrop:backdrop-blur-[2px] motion-safe:animate-rise"
     >
       {open ? (
         <div className="flex flex-col gap-4 p-6">

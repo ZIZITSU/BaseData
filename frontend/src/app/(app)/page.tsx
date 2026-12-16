@@ -31,7 +31,7 @@ async function Home() {
   const complaints = await apiGet<ComplaintSummary[]>("/complaints/mine");
   return (
     <>
-      <h1 className="text-xl font-semibold text-ink">My complaints</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-ink">My complaints</h1>
       {complaints.length === 0 ? (
         <section className={`${card} flex flex-col items-start gap-2`}>
           <h2 className="font-semibold text-ink">No complaints yet</h2>

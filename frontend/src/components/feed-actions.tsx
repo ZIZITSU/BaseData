@@ -17,10 +17,12 @@ export function UpvoteButton({ complaint }: { complaint: FeedCard }) {
   const [voted, setVoted] = useState(complaint.has_upvoted);
   const [count, setCount] = useState(complaint.upvote_count);
   const [error, setError] = useState<string | null>(null);
+  const [popped, setPopped] = useState(false);
   const disabled = voted || complaint.is_mine;
 
   async function upvote() {
     setVoted(true);
+    setPopped(true);
     setCount(count + 1);
     const result = await apiSend(`/public/complaints/${complaint.complaint_id}/upvote`);
     if (!result.ok) {
@@ -38,14 +40,19 @@ export function UpvoteButton({ complaint }: { complaint: FeedCard }) {
         disabled={disabled}
         aria-pressed={voted}
         title={complaint.is_mine ? "You cannot upvote your own complaint" : voted ? "You upvoted this" : "Me too"}
-        className="group flex size-8 items-center justify-center rounded-sm text-muted hover:bg-upvote/10 hover:text-upvote focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default disabled:hover:bg-transparent aria-pressed:text-upvote"
+        className="group flex size-8 items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-upvote/10 hover:text-upvote focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default disabled:hover:bg-transparent aria-pressed:text-upvote"
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 fill-none stroke-current stroke-2 group-aria-pressed:fill-current">
+        {/* The arrow pops once when it is pressed, not when the page loads. */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className={`size-5 fill-none stroke-current stroke-2 group-aria-pressed:fill-current ${popped ? "motion-safe:animate-pop" : ""}`}
+        >
           <path d="M12 4l8 9h-5v7H9v-7H4z" strokeLinejoin="round" />
         </svg>
         <span className="sr-only">Me too</span>
       </button>
-      <span className={`text-xs font-bold tabular-nums ${voted ? "text-upvote-fg" : "text-ink"}`}>
+      <span className={`text-xs font-semibold tabular-nums transition-colors ${voted ? "text-upvote-fg" : "text-ink"}`}>
         {count}
         <span className="sr-only"> {count === 1 ? "upvote" : "upvotes"}</span>
       </span>
@@ -104,11 +111,11 @@ export function PublicCommentForm({
       </Field>
       <div className="flex justify-end gap-2">
         {onDone ? (
-          <button type="button" className={`${secondaryButton} px-4 py-1 text-sm`} onClick={onDone}>
+          <button type="button" className={`${secondaryButton} px-3 py-1`} onClick={onDone}>
             Cancel
           </button>
         ) : null}
-        <button type="submit" className={`${primaryButton} px-4 py-1 text-sm`} disabled={pending}>
+        <button type="submit" className={`${primaryButton} px-3 py-1`} disabled={pending}>
           {pending ? "Posting…" : parentId ? "Reply" : "Comment"}
         </button>
       </div>
@@ -121,7 +128,7 @@ export function ReplyButton({ complaintId, commentId }: { complaintId: number; c
   const [open, setOpen] = useState(false);
   if (open) {
     return (
-      <div className="mt-1 w-full">
+      <div className="mt-1 w-full motion-safe:animate-rise">
         <PublicCommentForm complaintId={complaintId} parentId={commentId} onDone={() => setOpen(false)} />
       </div>
     );

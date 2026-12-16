@@ -19,7 +19,7 @@ const num = "py-2 pr-4 text-right tabular-nums";
 export default function ReportsPage({ searchParams }: PageProps<"/reports">) {
   return (
     <>
-      <h1 className="text-2xl font-semibold text-ink">Reports</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-ink">Reports</h1>
       <Suspense fallback={<p className="text-muted">Loading reports…</p>}>
         <ReportsContent searchParams={searchParams} />
       </Suspense>

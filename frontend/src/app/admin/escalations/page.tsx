@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Escalations · ClearIssue Admin" };
 export default function EscalationsPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold text-ink">Escalations</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-ink">Escalations</h1>
       <Suspense fallback={<p className="text-muted">Loading escalations…</p>}>
         <Escalations />
       </Suspense>

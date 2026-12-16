@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Emergency contacts · ClearIssue" };
 export default function EmergencyPage() {
   return (
     <>
-      <h1 className="text-xl font-semibold text-ink">Emergency contacts</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-ink">Emergency contacts</h1>
       <p className="rounded-md border border-danger px-4 py-3 text-danger">
         In danger to life, call the national emergency number{" "}
         <a href="tel:999" className="font-semibold underline underline-offset-4">

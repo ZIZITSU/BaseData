@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Institutions · ClearIssue Platform"
 export default function PlatformPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold text-ink">Institutions</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-ink">Institutions</h1>
       <Suspense fallback={<p className="text-muted">Loading institutions…</p>}>
         <Institutions />
       </Suspense>

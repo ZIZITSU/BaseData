@@ -20,22 +20,22 @@ export function FeedCard({ complaint, full = false }: { complaint: Card; full?: 
   const href = `/public/${complaint.complaint_id}`;
   return (
     <article
-      className={`relative flex overflow-hidden rounded-md border bg-canvas ${
-        full ? "border-line" : "border-line hover:border-muted"
+      className={`group/card relative flex rounded-lg border border-line bg-canvas transition-[border-color,box-shadow] duration-200 ${
+        full ? "" : "hover:border-muted/30 hover:shadow-[0_2px_8px_-2px_rgb(55_53_47/0.12)]"
       }`}
     >
-      <div className="flex w-10 shrink-0 flex-col items-center bg-subtle py-2 sm:w-12">
+      <div className="flex w-11 shrink-0 flex-col items-center pt-2.5 sm:w-12">
         <UpvoteButton complaint={complaint} />
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-2 px-3 pt-2 pb-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 py-3 pr-4">
         <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted">
           <Link
             href={`/public?category_id=${complaint.category_id}`}
-            className="relative z-[1] font-bold text-ink hover:underline focus-visible:outline-2 focus-visible:outline-brand"
+            className="relative z-[1] rounded-sm bg-subtle px-1.5 py-0.5 font-medium text-ink transition-colors hover:bg-line focus-visible:outline-2 focus-visible:outline-brand"
           >
-            c/{complaint.category_name}
+            {complaint.category_name}
           </Link>
-          <span aria-hidden="true">•</span>
+          <span aria-hidden="true">·</span>
           <span>
             Posted by <span className={complaint.author_name ? "" : "italic"}>{author}</span>
           </span>
@@ -43,13 +43,17 @@ export function FeedCard({ complaint, full = false }: { complaint: Card; full?: 
             {formatAgo(complaint.created_at)}
           </time>
           {complaint.is_trending ? (
-            <span className="font-bold text-upvote-fg">
+            <span className="font-medium text-upvote-fg">
               <span aria-hidden="true">▲ </span>Trending
             </span>
           ) : null}
         </p>
         <div className="flex items-start gap-2">
-          <h2 className={`min-w-0 flex-1 font-semibold break-words text-ink ${full ? "text-xl" : "text-lg leading-snug"}`}>
+          <h2
+            className={`min-w-0 flex-1 font-semibold tracking-tight break-words text-pretty text-ink ${
+              full ? "text-2xl" : "text-[1.05rem] leading-snug"
+            }`}
+          >
             {full ? (
               complaint.title
             ) : (
@@ -63,11 +67,11 @@ export function FeedCard({ complaint, full = false }: { complaint: Card; full?: 
               </Link>
             )}
           </h2>
-          <span className="shrink-0 pt-0.5">
+          <span className="shrink-0 pt-px">
             <StatusPill status={PILL_STATUS[complaint.display_status]} />
           </span>
         </div>
-        <p className={`text-sm break-words whitespace-pre-line text-body ${full ? "" : "line-clamp-3"}`}>
+        <p className={`break-words whitespace-pre-line text-body ${full ? "leading-relaxed" : "line-clamp-2 text-sm text-muted"}`}>
           {complaint.description}
         </p>
         {complaint.image_id ? (
@@ -88,7 +92,7 @@ export function FeedCard({ complaint, full = false }: { complaint: Card; full?: 
             </svg>
             {complaint.comment_count} {complaint.comment_count === 1 ? "Comment" : "Comments"}
           </Link>
-          {complaint.department_name ? <span className="px-2 py-1 font-bold">{complaint.department_name}</span> : null}
+          {complaint.department_name ? <span className="px-2 py-1">{complaint.department_name}</span> : null}
           {complaint.is_mine ? <Badge>Yours</Badge> : <ReportButton complaintId={complaint.complaint_id} />}
         </div>
       </div>

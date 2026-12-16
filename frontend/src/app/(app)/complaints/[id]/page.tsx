@@ -54,7 +54,7 @@ async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["pa
         <span className="font-mono text-sm text-muted">{complaint.public_ref}</span>
         <StatusPill status={complaint.status} />
       </div>
-      <h1 className="text-xl font-semibold break-words text-ink">{complaint.title}</h1>
+      <h1 className="text-2xl font-bold tracking-tight break-words text-ink">{complaint.title}</h1>
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
         <Badge>{complaint.visibility === "PRIVATE" ? "Private" : "Public"}</Badge>
         {complaint.is_anonymous ? <Badge>Anonymous</Badge> : null}

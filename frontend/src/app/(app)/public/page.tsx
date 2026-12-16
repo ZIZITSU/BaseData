@@ -3,10 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { FeedCard } from "@/components/feed-card";
-import { BrandMark } from "@/components/top-bar";
-import { apiGet, getCurrentUser } from "@/lib/api";
+import { apiGet } from "@/lib/api";
 import type { Category, FeedPage } from "@/lib/types";
-import { card, inputClass, primaryButton, secondaryButton } from "@/lib/ui";
+import { inputClass, navItem, secondaryButton, textLink } from "@/lib/ui";
 
 export const metadata: Metadata = { title: "Public · ClearIssue" };
 
@@ -63,10 +62,9 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/public">["sear
   };
   const page = Math.max(1, Number(one(params.page)) || 1);
   const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v !== ""));
-  const [feed, categories, user] = await Promise.all([
+  const [feed, categories] = await Promise.all([
     apiGet<FeedPage>(`/public/complaints?${query}&page=${page}`),
     apiGet<Category[]>("/categories"),
-    getCurrentUser(),
   ]);
   const visible = categories.filter((c) => !c.is_sensitive);
   const current = visible.find((c) => String(c.category_id) === filters.category_id);
@@ -74,33 +72,32 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/public">["sear
   const pageHref = (n: number) => `${here}${here.includes("?") ? "&" : "?"}page=${n}`;
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
-      <div className="flex min-w-0 flex-col gap-3">
-        <h1 className="sr-only">Public complaints</h1>
-        {current || filters.q ? (
-          <div className={`${card} flex flex-wrap items-center gap-2 py-3`}>
-            <p className="min-w-0 flex-1 text-sm text-body">
-              {current ? (
-                <>
-                  Showing <span className="font-bold text-ink">c/{current.name}</span>
-                </>
-              ) : (
-                "Showing all categories"
-              )}
-              {filters.q ? (
-                <>
-                  {" "}
-                  matching <span className="font-bold text-ink">“{filters.q}”</span>
-                </>
-              ) : null}
-            </p>
-            <Link href={feedHref(filters, { category_id: "", q: "" })} className={`${secondaryButton} px-3 py-1 text-xs`}>
-              Clear
-            </Link>
-          </div>
-        ) : null}
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
+      <div className="flex min-w-0 flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h1 className="text-3xl font-bold tracking-tight text-ink">{current ? current.name : "Public complaints"}</h1>
+          <p className="text-muted">
+            {filters.q ? (
+              <>
+                Results for <span className="font-medium text-ink">“{filters.q}”</span> ·{" "}
+                <Link href={feedHref(filters, { category_id: "", q: "" })} className={textLink}>
+                  Clear
+                </Link>
+              </>
+            ) : current ? (
+              <>
+                Public complaints in this category ·{" "}
+                <Link href={feedHref(filters, { category_id: "" })} className={textLink}>
+                  All categories
+                </Link>
+              </>
+            ) : (
+              "Approved complaints at your institution. Upvote the ones that affect you too."
+            )}
+          </p>
+        </header>
 
-        <nav aria-label="Sort" className={`${card} flex flex-wrap items-center gap-1 px-3 py-2`}>
+        <nav aria-label="Sort" className="flex flex-wrap items-center gap-1 border-b border-line pb-2">
           {SORTS.map((s) => {
             const active = filters.sort === s.value;
             return (
@@ -108,8 +105,8 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/public">["sear
                 key={s.value}
                 href={feedHref(filters, { sort: s.value })}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold focus-visible:outline-2 focus-visible:outline-brand ${
-                  active ? "bg-subtle text-brand" : "text-muted hover:bg-subtle"
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-brand ${
+                  active ? "bg-subtle font-medium text-ink" : "text-muted hover:bg-subtle hover:text-ink"
                 }`}
               >
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-none stroke-current stroke-2">
@@ -121,10 +118,10 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/public">["sear
           })}
           {/* On a phone the filters sit here; the sidebar has them on a desktop. */}
           <details className="relative ml-auto lg:hidden">
-            <summary className="cursor-pointer list-none rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:bg-subtle">
+            <summary className="cursor-pointer list-none rounded-md px-2.5 py-1 text-sm text-muted transition-colors hover:bg-subtle hover:text-ink">
               Filter
             </summary>
-            <div className="absolute right-0 z-20 mt-2 flex w-72 flex-col gap-4 rounded-md border border-line bg-canvas p-3 shadow-lg">
+            <div className="absolute right-0 z-20 mt-2 flex w-72 flex-col gap-4 rounded-lg border border-line bg-canvas p-3 shadow-[0_8px_24px_-6px_rgb(55_53_47/0.18)] motion-safe:animate-rise">
               {/* The top bar has no search box on a phone. */}
               <form method="get" action="/public" role="search">
                 <label htmlFor="feed-search" className="sr-only">
@@ -137,7 +134,7 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/public">["sear
                   defaultValue={filters.q}
                   placeholder="Search…"
                   autoComplete="off"
-                  className={`${inputClass} rounded-full bg-subtle py-1.5`}
+                  className={`${inputClass} py-1.5 text-sm`}
                 />
               </form>
               <FilterLinks filters={filters} categories={visible} />
@@ -146,14 +143,19 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/public">["sear
         </nav>
 
         {feed.items.length === 0 ? (
-          <div className={`${card} flex flex-col items-center gap-2 py-10 text-center`}>
-            <p className="font-semibold text-ink">No public complaints match</p>
+          <div className="flex flex-col items-center gap-1 rounded-lg border border-dashed border-line py-12 text-center motion-safe:animate-fade-in">
+            <p className="font-medium text-ink">No public complaints match</p>
             <p className="text-sm text-muted">Try another category or status, or clear the search.</p>
           </div>
         ) : (
           <ul className="flex flex-col gap-2.5">
-            {feed.items.map((complaint) => (
-              <li key={complaint.complaint_id}>
+            {feed.items.map((complaint, i) => (
+              // The cards settle in one after another (capped, so long pages are not slow).
+              <li
+                key={complaint.complaint_id}
+                className="motion-safe:animate-rise"
+                style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}
+              >
                 <FeedCard complaint={complaint} />
               </li>
             ))}
@@ -161,42 +163,22 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/public">["sear
         )}
         <nav aria-label="Pages" className="flex justify-between">
           {page > 1 ? (
-            <Link href={pageHref(page - 1)} className={`${secondaryButton} px-4 py-1.5 text-sm`}>
+            <Link href={pageHref(page - 1)} className={`${secondaryButton} py-1.5`}>
               ‹ Previous
             </Link>
           ) : (
             <span />
           )}
           {feed.has_more ? (
-            <Link href={pageHref(page + 1)} className={`${secondaryButton} px-4 py-1.5 text-sm`}>
+            <Link href={pageHref(page + 1)} className={`${secondaryButton} py-1.5`}>
               Next ›
             </Link>
           ) : null}
         </nav>
       </div>
 
-      <aside className="sticky top-17 hidden flex-col gap-4 lg:flex" aria-label="About and filters">
-        <section className="overflow-hidden rounded-md border border-line bg-canvas">
-          <div className="h-10 bg-brand" />
-          <div className="flex flex-col gap-3 px-4 pb-4">
-            <div className="-mt-4 flex items-end gap-2">
-              <span className="rounded-full border-4 border-canvas bg-canvas">
-                <BrandMark size="size-10" />
-              </span>
-              <h2 className="pb-1 font-bold text-ink">Public complaints</h2>
-            </div>
-            <p className="text-sm text-body">
-              Approved complaints at your institution. Upvote the ones that affect you too, and follow
-              them until they are resolved.
-            </p>
-            {user.role === "COMPLAINANT" ? (
-              <Link href="/complaints/new" className={`${primaryButton} w-full text-sm`}>
-                New complaint
-              </Link>
-            ) : null}
-          </div>
-        </section>
-        <section className={card}>
+      <aside className="sticky top-20 hidden flex-col gap-5 lg:flex" aria-label="Filters">
+        <section>
           <FilterLinks filters={filters} categories={visible} />
         </section>
       </aside>
@@ -206,49 +188,44 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/public">["sear
 
 /** Categories (like communities) and statuses, each a link. */
 function FilterLinks({ filters, categories }: { filters: FeedFilters; categories: Category[] }) {
-  const item = (active: boolean) =>
-    `flex items-center gap-2 rounded-md px-2 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-brand ${
-      active ? "bg-subtle font-bold text-ink" : "text-body hover:bg-subtle"
-    }`;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h2 className="px-2 text-xs font-bold tracking-wide text-muted uppercase">Categories</h2>
-        <ul className="flex flex-col">
+        <h2 className="px-2.5 text-xs font-medium text-muted">Categories</h2>
+        <ul className="flex flex-col gap-px">
           <li>
-            <Link href={feedHref(filters, { category_id: "" })} className={item(filters.category_id === "")}>
+            <Link href={feedHref(filters, { category_id: "" })} className={navItem(filters.category_id === "")}>
               All categories
             </Link>
           </li>
-          {categories.map((c) => (
-            <li key={c.category_id}>
-              <Link
-                href={feedHref(filters, { category_id: String(c.category_id) })}
-                aria-current={filters.category_id === String(c.category_id) ? "page" : undefined}
-                className={`${item(filters.category_id === String(c.category_id))} ${c.parent_id ? "pl-6" : ""}`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand text-[0.6rem] font-bold text-canvas"
+          {categories.map((c) => {
+            const active = filters.category_id === String(c.category_id);
+            return (
+              <li key={c.category_id}>
+                <Link
+                  href={feedHref(filters, { category_id: String(c.category_id) })}
+                  aria-current={active ? "page" : undefined}
+                  className={`${navItem(active)} ${c.parent_id ? "pl-7" : ""}`}
                 >
-                  {c.name.charAt(0)}
-                </span>
-                <span className="truncate">c/{c.name}</span>
-              </Link>
-            </li>
-          ))}
+                  <span className="truncate">{c.name}</span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </div>
-      <div className="flex flex-col gap-1">
-        <h2 className="px-2 text-xs font-bold tracking-wide text-muted uppercase">Status</h2>
-        <ul className="flex flex-wrap gap-1.5 px-2">
+      <div className="flex flex-col gap-1.5">
+        <h2 className="px-2.5 text-xs font-medium text-muted">Status</h2>
+        <ul className="flex flex-wrap gap-1.5 px-2.5">
           {STATUSES.map(([value, label]) => (
             <li key={value}>
               <Link
                 href={feedHref(filters, { status: value })}
                 aria-current={filters.status === value ? "page" : undefined}
-                className={`inline-flex rounded-full border px-3 py-1 text-xs font-bold focus-visible:outline-2 focus-visible:outline-brand ${
-                  filters.status === value ? "border-brand bg-brand text-canvas" : "border-line text-body hover:border-brand"
+                className={`inline-flex rounded-md border px-2 py-0.5 text-xs transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-brand ${
+                  filters.status === value
+                    ? "border-ink bg-ink text-canvas"
+                    : "border-line text-body hover:bg-subtle"
                 }`}
               >
                 {label}
@@ -266,9 +243,7 @@ function FeedSkeleton() {
     <div className="flex flex-col gap-2.5" aria-busy="true">
       <p className="sr-only">Loading the feed…</p>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="flex h-36 rounded-md motion-safe:animate-pulse border border-line bg-canvas">
-          <div className="w-12 bg-subtle" />
-        </div>
+        <div key={i} className="h-32 rounded-lg bg-subtle motion-safe:animate-pulse" />
       ))}
     </div>
   );

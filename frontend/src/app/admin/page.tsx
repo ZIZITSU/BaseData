@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Users · ClearIssue Admin" };
 export default function UsersPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold text-ink">Users and invitations</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-ink">Users and invitations</h1>
       <Suspense fallback={<p className="text-muted">Loading users…</p>}>
         <Users />
       </Suspense>

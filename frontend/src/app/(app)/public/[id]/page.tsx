@@ -7,7 +7,7 @@ import { FeedCard } from "@/components/feed-card";
 import { apiGet } from "@/lib/api";
 import { formatAgo, formatDateTime } from "@/lib/format";
 import { STATUS_NAMES, type FeedDetail, type PublicComment } from "@/lib/types";
-import { card, textLink } from "@/lib/ui";
+import { card } from "@/lib/ui";
 
 export const metadata: Metadata = { title: "Public complaint · ClearIssue" };
 
@@ -46,22 +46,22 @@ async function PublicComplaint({ params }: { params: PageProps<"/public/[id]">["
   const complaint = await apiGet<FeedDetail>(`/public/complaints/${encodeURIComponent(id)}`);
   const visible = complaint.comments.filter((c) => !c.is_hidden).length;
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-6">
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8">
       <div className="flex min-w-0 flex-col gap-3 lg:col-start-1">
-        <Link href="/public" className={`${textLink} self-start text-sm`}>
+        <Link href="/public" className="self-start rounded-md px-1.5 py-0.5 text-sm text-muted transition-colors hover:bg-subtle hover:text-ink">
           ‹ Public complaints
         </Link>
         <FeedCard complaint={complaint} full />
       </div>
 
-      <aside className="flex flex-col gap-4 lg:sticky lg:top-17 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <section className={card}>
-          <h2 className="mb-3 text-xs font-bold tracking-wide text-muted uppercase">Status history</h2>
+          <h2 className="mb-3 text-xs font-medium text-muted">Status history</h2>
           <ol className="flex flex-col gap-3 border-l-2 border-line pl-4">
             {complaint.timeline.map((step) => (
               <li key={step.created_at + step.new_status} className="relative flex flex-col">
                 <span aria-hidden="true" className="absolute top-1.5 -left-[1.36rem] size-2.5 rounded-full bg-brand" />
-                <span className="text-sm font-bold text-ink">{STATUS_NAMES[step.new_status] ?? step.new_status}</span>
+                <span className="text-sm font-medium text-ink">{STATUS_NAMES[step.new_status] ?? step.new_status}</span>
                 <span className="text-xs text-muted">
                   {formatDateTime(step.created_at)}
                   {complaint.department_name && step.new_status !== "SUBMITTED" ? ` · ${complaint.department_name}` : ""}
@@ -71,7 +71,7 @@ async function PublicComplaint({ params }: { params: PageProps<"/public/[id]">["
           </ol>
         </section>
         <section className={`${card} flex flex-col gap-1 text-sm`}>
-          <h2 className="mb-2 text-xs font-bold tracking-wide text-muted uppercase">About this complaint</h2>
+          <h2 className="mb-2 text-xs font-medium text-muted">About this complaint</h2>
           <p>
             <span className="text-muted">Reference </span>
             <span className="font-mono text-ink">{complaint.public_ref}</span>
@@ -92,7 +92,7 @@ async function PublicComplaint({ params }: { params: PageProps<"/public/[id]">["
       </aside>
 
       <section id="comments" aria-labelledby="comments-title" className={`${card} flex min-w-0 flex-col gap-4 lg:col-start-1`}>
-        <h2 id="comments-title" className="font-bold text-ink">
+        <h2 id="comments-title" className="font-semibold text-ink">
           {visible} {visible === 1 ? "Comment" : "Comments"}
         </h2>
         <PublicCommentForm complaintId={complaint.complaint_id} />
@@ -112,27 +112,27 @@ async function PublicComplaint({ params }: { params: PageProps<"/public/[id]">["
 
 function CommentThread({ thread, complaintId, depth }: { thread: Thread; complaintId: number; depth: number }) {
   return (
-    <li className="flex flex-col">
+    <li className="flex flex-col motion-safe:animate-fade-in">
       <article className={`flex gap-2 ${thread.is_hidden ? "opacity-70" : ""}`}>
         <span
           aria-hidden="true"
-          className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-subtle text-xs font-bold text-muted"
+          className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-subtle text-xs font-semibold text-muted"
         >
           {thread.author_name === "Anonymous" ? "?" : thread.author_name.charAt(0)}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
-            <span className="font-bold text-ink">{thread.author_name}</span>
+            <span className="font-medium text-ink">{thread.author_name}</span>
             {thread.is_complainant ? (
-              <span className="rounded-sm bg-brand px-1 font-bold text-canvas">OP</span>
+              <span className="rounded-sm bg-progress-bg px-1 font-medium text-progress-fg">OP</span>
             ) : null}
-            <span aria-hidden="true">•</span>
+            <span aria-hidden="true">·</span>
             <time dateTime={thread.created_at} title={formatDateTime(thread.created_at)}>
               {formatAgo(thread.created_at)}
             </time>
           </p>
           {thread.is_hidden ? (
-            <p className="text-xs font-bold text-danger">Hidden by moderation: {thread.hidden_reason}</p>
+            <p className="text-xs font-medium text-danger">Hidden by moderation: {thread.hidden_reason}</p>
           ) : null}
           <p className="text-sm break-words whitespace-pre-line text-body">{thread.body}</p>
           {thread.is_hidden ? null : (
@@ -146,7 +146,7 @@ function CommentThread({ thread, complaintId, depth }: { thread: Thread; complai
       {thread.replies.length > 0 ? (
         <ul
           aria-label={`Replies to ${thread.author_name}`}
-          className={`mt-3 flex flex-col gap-4 border-l-2 border-line hover:border-muted ${
+          className={`mt-3 flex flex-col gap-4 border-l border-line transition-colors hover:border-muted/50 ${
             depth < MAX_INDENT ? "ml-3.5 pl-4" : "pl-2"
           }`}
         >

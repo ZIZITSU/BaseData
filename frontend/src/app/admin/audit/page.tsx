@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Audit log · ClearIssue Admin" };
 export default function AuditPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold text-ink">Audit log</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-ink">Audit log</h1>
       <Suspense fallback={<p className="text-muted">Loading checks…</p>}>
         <Checks />
       </Suspense>

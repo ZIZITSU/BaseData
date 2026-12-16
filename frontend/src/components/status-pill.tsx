@@ -18,7 +18,7 @@ const STATUS_STYLES: Record<string, { label: string; className: string }> = {
 export function StatusPill({ status }: { status: string }) {
   const style = STATUS_STYLES[status] ?? { label: status, className: "bg-closed-bg text-closed-fg" };
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${style.className}`}>
+    <span className={`inline-flex shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${style.className}`}>
       {style.label}
     </span>
   );
@@ -26,7 +26,7 @@ export function StatusPill({ status }: { status: string }) {
 
 export function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex rounded-full border border-line px-2.5 py-0.5 text-xs font-medium text-muted">
+    <span className="inline-flex shrink-0 rounded-md bg-subtle px-1.5 py-0.5 text-xs font-medium text-muted">
       {children}
     </span>
   );
@@ -39,7 +39,7 @@ export function SlaBadge({ usedPct, dueAt }: { usedPct: number | null; dueAt: st
   const tone = usedPct >= 100 ? "text-danger" : usedPct >= 75 ? "text-pending-fg" : "text-muted";
   const label = usedPct >= 100 ? "SLA breached" : `SLA ${Math.round(usedPct)}% used`;
   return (
-    <span className={`text-xs font-semibold whitespace-nowrap ${tone}`} title={dueAt ? `Due ${formatDateTime(dueAt)}` : undefined}>
+    <span className={`text-xs font-medium whitespace-nowrap ${tone}`} title={dueAt ? `Due ${formatDateTime(dueAt)}` : undefined}>
       {label}
     </span>
   );

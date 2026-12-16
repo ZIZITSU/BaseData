@@ -19,7 +19,7 @@ async function SignUp() {
 export default function SignUpPage() {
   return (
     <>
-      <h1 className="mb-1 text-center text-xl font-semibold text-ink">Create your account</h1>
+      <h1 className="mb-1 text-center text-2xl font-bold tracking-tight text-ink">Create your account</h1>
       <p className="mb-6 text-center text-muted">Use your institution email address.</p>
       <Suspense fallback={<p className="text-center text-muted">Loading…</p>}>
         <SignUp />
