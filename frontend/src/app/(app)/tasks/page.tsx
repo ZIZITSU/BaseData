@@ -29,7 +29,7 @@ async function Tasks() {
   const user = await getCurrentUser();
   if (user.role !== "WORKER") {
     return (
-      <p className="rounded-xl bg-subtle px-4 py-3">
+      <p className="rounded-md bg-subtle px-4 py-3">
         Tasks are for Worker accounts.{" "}
         <Link href="/" className={textLink}>
           Go home

@@ -68,7 +68,7 @@ export function NotificationBell() {
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen(!open)}
-        className="relative flex size-10 items-center justify-center rounded-full hover:bg-subtle focus-visible:outline-2 focus-visible:outline-ink"
+        className="relative flex size-10 items-center justify-center rounded-full hover:bg-subtle focus-visible:outline-2 focus-visible:outline-brand"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 fill-none stroke-ink stroke-2">
           <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
@@ -85,7 +85,7 @@ export function NotificationBell() {
         ) : null}
       </button>
       {open ? (
-        <div className="absolute right-0 z-20 mt-2 flex max-h-[70vh] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-canvas shadow-lg">
+        <div className="absolute right-0 z-20 mt-2 flex max-h-[70vh] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-md border border-line bg-canvas shadow-lg">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <p className="font-semibold text-ink">Notifications</p>
             {unread ? (
@@ -104,7 +104,7 @@ export function NotificationBell() {
                       setOpen(false);
                       if (!item.read_at) markRead(`/notifications/${item.notification_id}/read`);
                     }}
-                    className={`flex flex-col gap-0.5 px-4 py-3 hover:bg-subtle focus-visible:outline-2 focus-visible:outline-ink ${item.read_at ? "text-muted" : "text-ink"}`}
+                    className={`flex flex-col gap-0.5 px-4 py-3 hover:bg-subtle focus-visible:outline-2 focus-visible:outline-brand ${item.read_at ? "text-muted" : "text-ink"}`}
                   >
                     <span className={`break-words ${item.read_at ? "" : "font-medium"}`}>{item.message}</span>
                     <span className="text-xs text-muted">

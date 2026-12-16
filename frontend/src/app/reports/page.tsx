@@ -81,14 +81,14 @@ async function ReportsContent({ searchParams }: { searchParams: PageProps<"/repo
           Complaints by status
         </h2>
         {reports.by_status.length === 0 ? (
-          <p className="rounded-xl bg-subtle px-4 py-3">No complaints in this period.</p>
+          <p className="rounded-md bg-subtle px-4 py-3">No complaints in this period.</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {reports.by_status.map((row) => (
               <li key={row.status} className="grid grid-cols-[12rem_1fr_4rem] items-center gap-3">
                 <span>{STATUS_NAMES[row.status]}</span>
                 <span className="h-4 rounded bg-subtle" aria-hidden="true">
-                  <span className="block h-4 rounded bg-ink" style={{ width: `${(row.complaints / largest) * 100}%` }} />
+                  <span className="block h-4 rounded bg-brand" style={{ width: `${(row.complaints / largest) * 100}%` }} />
                 </span>
                 <span className="text-right tabular-nums">{row.complaints}</span>
               </li>
@@ -162,7 +162,7 @@ async function ReportsContent({ searchParams }: { searchParams: PageProps<"/repo
             Top 10 hotspots
           </h2>
           {reports.hotspots.length === 0 ? (
-            <p className="rounded-xl bg-subtle px-4 py-3">No complaints with a location in this period.</p>
+            <p className="rounded-md bg-subtle px-4 py-3">No complaints with a location in this period.</p>
           ) : (
             <table className="w-full text-left">
               <thead className="border-b border-line text-sm text-muted">
@@ -192,7 +192,7 @@ async function ReportsContent({ searchParams }: { searchParams: PageProps<"/repo
             Complaints per month
           </h2>
           {reports.monthly.length === 0 ? (
-            <p className="rounded-xl bg-subtle px-4 py-3">No complaints in this period.</p>
+            <p className="rounded-md bg-subtle px-4 py-3">No complaints in this period.</p>
           ) : (
             <table className="w-full text-left">
               <thead className="border-b border-line text-sm text-muted">

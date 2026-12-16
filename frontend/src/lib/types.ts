@@ -323,16 +323,20 @@ export type FeedPage = { items: FeedCard[]; has_more: boolean };
 
 export type FeedDetail = FeedCard & {
   timeline: { created_at: string; new_status: string }[];
-  comments: {
-    comment_id: number;
-    body: string;
-    created_at: string;
-    author_name: string;
-    is_complainant: boolean;
-    is_mine: boolean;
-    is_hidden: boolean;
-    hidden_reason: string | null;
-  }[];
+  comments: PublicComment[];
+};
+
+/** A public comment; parent_comment_id is the comment it replies to (0037). */
+export type PublicComment = {
+  comment_id: number;
+  parent_comment_id: number | null;
+  body: string;
+  created_at: string;
+  author_name: string;
+  is_complainant: boolean;
+  is_mine: boolean;
+  is_hidden: boolean;
+  hidden_reason: string | null;
 };
 
 /** GET /moderation/reports (S4-01). */

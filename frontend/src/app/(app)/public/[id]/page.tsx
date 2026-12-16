@@ -2,75 +2,159 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { PublicCommentForm, ReportButton } from "@/components/feed-actions";
+import { PublicCommentForm, ReplyButton, ReportButton } from "@/components/feed-actions";
 import { FeedCard } from "@/components/feed-card";
 import { apiGet } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
-import { STATUS_NAMES, type FeedDetail } from "@/lib/types";
+import { formatAgo, formatDateTime } from "@/lib/format";
+import { STATUS_NAMES, type FeedDetail, type PublicComment } from "@/lib/types";
 import { card, textLink } from "@/lib/ui";
 
 export const metadata: Metadata = { title: "Public complaint · ClearIssue" };
 
-// FR-PUB-02, FR-PUB-05: one feed complaint with its status timeline and
-// public comments.
+// Replies indent up to this depth; deeper replies line up with their parent.
+const MAX_INDENT = 6;
+
+// FR-PUB-02, FR-PUB-05: one feed complaint as a post, its comments as
+// threads, and its status timeline beside it on a desktop (above the
+// comments on a phone).
 export default function PublicComplaintPage(props: PageProps<"/public/[id]">) {
   return (
-    <Suspense fallback={<p className="text-muted">Loading the complaint…</p>}>
-      <PublicComplaint params={props.params} />
-    </Suspense>
+    <div data-wide>
+      <Suspense fallback={<p className="text-muted">Loading the complaint…</p>}>
+        <PublicComplaint params={props.params} />
+      </Suspense>
+    </div>
   );
+}
+
+type Thread = PublicComment & { replies: Thread[] };
+
+/** The flat list as threads, oldest first. A reply whose parent is not in
+ * the list (hidden by moderation) is shown at the top level. */
+function threads(comments: PublicComment[]): Thread[] {
+  const byId = new Map(comments.map((c) => [c.comment_id, { ...c, replies: [] as Thread[] }]));
+  const roots: Thread[] = [];
+  for (const node of byId.values()) {
+    const parent = node.parent_comment_id === null ? undefined : byId.get(node.parent_comment_id);
+    (parent ? parent.replies : roots).push(node);
+  }
+  return roots;
 }
 
 async function PublicComplaint({ params }: { params: PageProps<"/public/[id]">["params"] }) {
   const { id } = await params;
   const complaint = await apiGet<FeedDetail>(`/public/complaints/${encodeURIComponent(id)}`);
+  const visible = complaint.comments.filter((c) => !c.is_hidden).length;
   return (
-    <>
-      <Link href="/public" className={`${textLink} self-start`}>
-        ‹ Public complaints
-      </Link>
-      <FeedCard complaint={complaint} full />
-      {complaint.is_mine ? null : <ReportButton complaintId={complaint.complaint_id} />}
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-6">
+      <div className="flex min-w-0 flex-col gap-3 lg:col-start-1">
+        <Link href="/public" className={`${textLink} self-start text-sm`}>
+          ‹ Public complaints
+        </Link>
+        <FeedCard complaint={complaint} full />
+      </div>
 
-      <section className={card}>
-        <h2 className="mb-3 font-semibold text-ink">Timeline</h2>
-        <ol className="flex flex-col gap-2 border-l border-line pl-4">
-          {complaint.timeline.map((step) => (
-            <li key={step.created_at + step.new_status} className="flex flex-col">
-              <span className="font-medium text-ink">{STATUS_NAMES[step.new_status] ?? step.new_status}</span>
-              <span className="text-sm text-muted">
-                {formatDateTime(step.created_at)}
-                {complaint.department_name && step.new_status !== "SUBMITTED" ? ` · ${complaint.department_name}` : ""}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section id="comments" className="flex flex-col gap-3">
-        <h2 className="font-semibold text-ink">Comments ({complaint.comments.filter((c) => !c.is_hidden).length})</h2>
-        {complaint.comments.length === 0 ? <p className="text-muted">No comments yet.</p> : null}
-        <ul className="flex flex-col gap-3">
-          {complaint.comments.map((comment) => (
-            <li key={comment.comment_id} className={`${card} flex flex-col gap-1 ${comment.is_hidden ? "opacity-70" : ""}`}>
-              <span className="text-sm text-muted">
-                <span className="font-medium text-ink">{comment.author_name}</span>
-                {comment.is_complainant ? " · complainant" : ""} · {formatDateTime(comment.created_at)}
-              </span>
-              {comment.is_hidden ? (
-                <span className="text-sm font-medium text-danger">Hidden by moderation: {comment.hidden_reason}</span>
-              ) : null}
-              <p className="break-words whitespace-pre-line">{comment.body}</p>
-              {comment.is_mine || comment.is_hidden ? null : (
-                <span>
-                  <ReportButton complaintId={complaint.complaint_id} commentId={comment.comment_id} />
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-17 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <section className={card}>
+          <h2 className="mb-3 text-xs font-bold tracking-wide text-muted uppercase">Status history</h2>
+          <ol className="flex flex-col gap-3 border-l-2 border-line pl-4">
+            {complaint.timeline.map((step) => (
+              <li key={step.created_at + step.new_status} className="relative flex flex-col">
+                <span aria-hidden="true" className="absolute top-1.5 -left-[1.36rem] size-2.5 rounded-full bg-brand" />
+                <span className="text-sm font-bold text-ink">{STATUS_NAMES[step.new_status] ?? step.new_status}</span>
+                <span className="text-xs text-muted">
+                  {formatDateTime(step.created_at)}
+                  {complaint.department_name && step.new_status !== "SUBMITTED" ? ` · ${complaint.department_name}` : ""}
                 </span>
-              )}
-            </li>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section className={`${card} flex flex-col gap-1 text-sm`}>
+          <h2 className="mb-2 text-xs font-bold tracking-wide text-muted uppercase">About this complaint</h2>
+          <p>
+            <span className="text-muted">Reference </span>
+            <span className="font-mono text-ink">{complaint.public_ref}</span>
+          </p>
+          {complaint.location ? (
+            <p>
+              <span className="text-muted">Location </span>
+              {complaint.location}
+            </p>
+          ) : null}
+          {complaint.department_name ? (
+            <p>
+              <span className="text-muted">Handled by </span>
+              {complaint.department_name}
+            </p>
+          ) : null}
+        </section>
+      </aside>
+
+      <section id="comments" aria-labelledby="comments-title" className={`${card} flex min-w-0 flex-col gap-4 lg:col-start-1`}>
+        <h2 id="comments-title" className="font-bold text-ink">
+          {visible} {visible === 1 ? "Comment" : "Comments"}
+        </h2>
+        <PublicCommentForm complaintId={complaint.complaint_id} />
+        {complaint.comments.length === 0 ? (
+          <p className="py-6 text-center text-sm text-muted">No comments yet. Be the first to share what you know.</p>
+        ) : (
+          <ul className="flex flex-col gap-4 border-t border-line pt-4">
+            {threads(complaint.comments).map((thread) => (
+              <CommentThread key={thread.comment_id} thread={thread} complaintId={complaint.complaint_id} depth={0} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function CommentThread({ thread, complaintId, depth }: { thread: Thread; complaintId: number; depth: number }) {
+  return (
+    <li className="flex flex-col">
+      <article className={`flex gap-2 ${thread.is_hidden ? "opacity-70" : ""}`}>
+        <span
+          aria-hidden="true"
+          className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-subtle text-xs font-bold text-muted"
+        >
+          {thread.author_name === "Anonymous" ? "?" : thread.author_name.charAt(0)}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
+            <span className="font-bold text-ink">{thread.author_name}</span>
+            {thread.is_complainant ? (
+              <span className="rounded-sm bg-brand px-1 font-bold text-canvas">OP</span>
+            ) : null}
+            <span aria-hidden="true">•</span>
+            <time dateTime={thread.created_at} title={formatDateTime(thread.created_at)}>
+              {formatAgo(thread.created_at)}
+            </time>
+          </p>
+          {thread.is_hidden ? (
+            <p className="text-xs font-bold text-danger">Hidden by moderation: {thread.hidden_reason}</p>
+          ) : null}
+          <p className="text-sm break-words whitespace-pre-line text-body">{thread.body}</p>
+          {thread.is_hidden ? null : (
+            <div className="-ml-2 flex flex-wrap items-center gap-1">
+              <ReplyButton complaintId={complaintId} commentId={thread.comment_id} />
+              {thread.is_mine ? null : <ReportButton complaintId={complaintId} commentId={thread.comment_id} />}
+            </div>
+          )}
+        </div>
+      </article>
+      {thread.replies.length > 0 ? (
+        <ul
+          aria-label={`Replies to ${thread.author_name}`}
+          className={`mt-3 flex flex-col gap-4 border-l-2 border-line hover:border-muted ${
+            depth < MAX_INDENT ? "ml-3.5 pl-4" : "pl-2"
+          }`}
+        >
+          {thread.replies.map((reply) => (
+            <CommentThread key={reply.comment_id} thread={reply} complaintId={complaintId} depth={depth + 1} />
           ))}
         </ul>
-        <PublicCommentForm complaintId={complaint.complaint_id} />
-      </section>
-    </>
+      ) : null}
+    </li>
   );
 }

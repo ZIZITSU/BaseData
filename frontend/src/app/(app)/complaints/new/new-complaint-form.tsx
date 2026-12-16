@@ -111,16 +111,16 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1.5 font-medium text-ink">Visibility</legend>
         {sensitive ? (
-          <p className="rounded-xl bg-subtle px-4 py-3">
+          <p className="rounded-md bg-subtle px-4 py-3">
             This category is sensitive, so your complaint is private: only the designated reviewers and the
             people who handle it can see it.
           </p>
         ) : (
-          <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-line">
+          <div className="grid grid-cols-2 overflow-hidden rounded-md border border-line">
             {(["PRIVATE", "PUBLIC"] as const).map((option) => (
               <label
                 key={option}
-                className="cursor-pointer py-2.5 text-center has-checked:bg-ink has-checked:text-canvas has-focus-visible:outline-2 has-focus-visible:-outline-offset-4 has-focus-visible:outline-ink"
+                className="cursor-pointer py-2.5 text-center has-checked:bg-brand has-checked:text-canvas has-focus-visible:outline-2 has-focus-visible:-outline-offset-4 has-focus-visible:outline-brand"
               >
                 <input
                   type="radio"
@@ -148,7 +148,7 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
         <span id="files-label" className="font-medium text-ink">
           Photos, videos or PDF
         </span>
-        <label className={`${secondaryButton} cursor-pointer self-start has-focus-visible:outline-2 has-focus-visible:outline-ink`}>
+        <label className={`${secondaryButton} cursor-pointer self-start has-focus-visible:outline-2 has-focus-visible:outline-brand`}>
           Add files
           <input
             type="file"
@@ -167,13 +167,13 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
         {files.length > 0 ? (
           <ul className="flex flex-col gap-2">
             {files.map((file, index) => (
-              <li key={`${file.name}-${index}`} className="flex items-center justify-between gap-3 rounded-xl bg-subtle px-3 py-2">
+              <li key={`${file.name}-${index}`} className="flex items-center justify-between gap-3 rounded-md bg-subtle px-3 py-2">
                 <span className="min-w-0 truncate">
                   {file.name} <span className="text-muted">· {formatBytes(file.size)}</span>
                 </span>
                 <button
                   type="button"
-                  className="shrink-0 rounded text-sm font-medium text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink"
+                  className="shrink-0 rounded text-sm font-medium text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-brand"
                   onClick={() => setFiles(files.filter((_, i) => i !== index))}
                   aria-label={`Remove ${file.name}`}
                 >

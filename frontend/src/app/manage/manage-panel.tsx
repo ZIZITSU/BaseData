@@ -54,7 +54,7 @@ export function ManagePanel({ dashboard }: { dashboard: ManageDashboard }) {
             ["Breached", stats.breached],
           ] as const
         ).map(([label, value]) => (
-          <div key={label} className="flex flex-col gap-1 rounded-2xl border border-line px-4 py-3">
+          <div key={label} className="flex flex-col gap-1 rounded-md border border-line px-4 py-3">
             <dt className="text-sm text-muted">{label}</dt>
             <dd className={`text-2xl font-semibold tabular-nums ${label === "Breached" && value > 0 ? "text-danger" : "text-ink"}`}>
               {value}
@@ -70,7 +70,7 @@ export function ManagePanel({ dashboard }: { dashboard: ManageDashboard }) {
             type="button"
             aria-pressed={filter === key}
             onClick={() => setFilter(key)}
-            className={`${secondaryButton} py-1.5 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-canvas`}
+            className={`${secondaryButton} py-1.5 text-sm aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-canvas`}
           >
             {FILTERS[key].label}
           </button>
@@ -91,7 +91,7 @@ export function ManagePanel({ dashboard }: { dashboard: ManageDashboard }) {
       </div>
 
       {rows.length === 0 ? (
-        <p className="rounded-xl bg-subtle px-4 py-3">No complaints here.</p>
+        <p className="rounded-md bg-subtle px-4 py-3">No complaints here.</p>
       ) : (
         <table className="w-full text-left">
           <thead className="border-b border-line text-sm text-muted">
@@ -206,7 +206,7 @@ function AssignForm({ complaint, onDone }: { complaint: Overview; onDone: () => 
         <legend className="mb-1.5 font-medium text-ink">Worker</legend>
         {workers === null && !loadError ? <p className="text-muted">Loading workers…</p> : null}
         {workers?.length === 0 ? (
-          <p className="rounded-xl bg-subtle px-4 py-3">
+          <p className="rounded-md bg-subtle px-4 py-3">
             No active worker of this department has a skill for this category. The Institution Admin can add
             skills to a worker.
           </p>
@@ -214,7 +214,7 @@ function AssignForm({ complaint, onDone }: { complaint: Overview; onDone: () => 
         {workers?.map((worker) => (
           <label
             key={worker.user_id}
-            className="flex items-center gap-3 rounded-xl border border-line px-3 py-2 has-checked:border-ink"
+            className="flex items-center gap-3 rounded-md border border-line px-3 py-2 has-checked:border-brand"
           >
             <input
               type="radio"

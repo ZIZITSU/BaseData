@@ -45,7 +45,7 @@ async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["pa
   const discarded = complaint.status === "DISCARDED" ? complaint.decision : null;
 
   return (
-    <article className="flex flex-col gap-5">
+    <article className="flex flex-col gap-5 rounded-md border border-line bg-canvas p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <Link href="/" className={textLink}>
           ‹ Back
@@ -64,14 +64,14 @@ async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["pa
       </div>
 
       {discarded ? (
-        <section className="flex flex-col gap-1 rounded-xl bg-subtle px-4 py-3">
+        <section className="flex flex-col gap-1 rounded-md bg-subtle px-4 py-3">
           <h2 className="font-semibold text-ink">Discarded: {DISCARD_REASONS[discarded.reason_code!]}</h2>
           {discarded.note ? <p className="whitespace-pre-line break-words">{discarded.note}</p> : null}
         </section>
       ) : null}
 
       {complaint.resolution_summary ? (
-        <section className="flex flex-col gap-1 rounded-xl bg-resolved-bg px-4 py-3 text-resolved-fg">
+        <section className="flex flex-col gap-1 rounded-md bg-resolved-bg px-4 py-3 text-resolved-fg">
           <h2 className="font-semibold">Resolution</h2>
           <p className="whitespace-pre-line break-words">{complaint.resolution_summary}</p>
           {isComplainant && complaint.status === "RESOLVED" ? (

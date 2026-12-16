@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { apiGet, getCurrentUser } from "@/lib/api";
 import type { Category } from "@/lib/types";
+import { card } from "@/lib/ui";
 
 import { NewComplaintForm } from "./new-complaint-form";
 
@@ -22,8 +23,12 @@ export default function NewComplaintPage() {
 async function NewComplaint() {
   const user = await getCurrentUser();
   if (user.role !== "COMPLAINANT") {
-    return <p className="rounded-xl bg-subtle px-4 py-3">Complaints are filed from a complainant account.</p>;
+    return <p className="rounded-md bg-subtle px-4 py-3">Complaints are filed from a complainant account.</p>;
   }
   const categories = await apiGet<Category[]>("/categories");
-  return <NewComplaintForm categories={categories} />;
+  return (
+    <div className={card}>
+      <NewComplaintForm categories={categories} />
+    </div>
+  );
 }

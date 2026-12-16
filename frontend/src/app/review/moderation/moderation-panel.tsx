@@ -21,12 +21,12 @@ const ACTIONS: Record<Action, string> = {
 export function ModerationPanel({ reports }: { reports: AbuseReport[] }) {
   const [acting, setActing] = useState<{ report: AbuseReport; action: Action } | null>(null);
 
-  if (reports.length === 0) return <p className="rounded-xl bg-subtle px-4 py-3">No open reports.</p>;
+  if (reports.length === 0) return <p className="rounded-md bg-subtle px-4 py-3">No open reports.</p>;
   return (
     <>
       <ul className="flex flex-col gap-3">
         {reports.map((report) => (
-          <li key={report.report_id} className="flex flex-col gap-2 rounded-2xl border border-line p-4">
+          <li key={report.report_id} className="flex flex-col gap-2 rounded-md border border-line p-4">
             <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
               <span className="font-mono">{report.public_ref}</span>
               <span>· {report.comment_id ? "Comment" : "Complaint"} reported {formatDateTime(report.created_at)}</span>

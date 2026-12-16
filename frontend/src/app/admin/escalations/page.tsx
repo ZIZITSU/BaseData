@@ -27,7 +27,7 @@ export default function EscalationsPage() {
 async function Escalations() {
   if (!(await getAdmin())) return <NotForYou role="Institution Admin" />;
   const rows = await apiGet<Escalation[]>("/admin/escalations");
-  if (rows.length === 0) return <p className="rounded-xl bg-subtle px-4 py-3">No complaint is escalated to you.</p>;
+  if (rows.length === 0) return <p className="rounded-md bg-subtle px-4 py-3">No complaint is escalated to you.</p>;
   return (
     <table className="w-full text-left">
       <thead className="border-b border-line text-sm text-muted">

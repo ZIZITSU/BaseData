@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { apiGet } from "@/lib/api";
 import type { Category, ComplaintDetail } from "@/lib/types";
-import { textLink } from "@/lib/ui";
+import { card, textLink } from "@/lib/ui";
 
 import { EditComplaintForm } from "./edit-complaint-form";
 
@@ -41,7 +41,9 @@ async function EditComplaint({ params }: { params: PageProps<"/complaints/[id]/e
     <>
       <h1 className="text-xl font-semibold text-ink">Edit {complaint.public_ref}</h1>
       <p className="text-muted">You can edit until review starts. Your earlier version is kept.</p>
-      <EditComplaintForm complaint={complaint} categories={categories} />
+      <div className={card}>
+        <EditComplaintForm complaint={complaint} categories={categories} />
+      </div>
     </>
   );
 }

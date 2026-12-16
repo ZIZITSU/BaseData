@@ -6,16 +6,24 @@
  * docs/ui-guidelines.md.
  */
 @theme {
-  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
 
-  /* Base */
+  /* Base: a grey page with white cards on it, a forum-style feed. Muted
+     text is 6.7:1 on white and 5.1:1 on the page. */
+  --color-page: #dae0e6;
   --color-canvas: #ffffff;
-  --color-ink: #000000;
-  --color-body: #27272a;
-  --color-muted: #52525b;
-  --color-line: #e4e4e7;
-  --color-subtle: #f4f4f5;
+  --color-ink: #1c1c1c;
+  --color-body: #1c1c1c;
+  --color-muted: #4a5f66;
+  --color-line: #ccd4d9;
+  --color-subtle: #f6f7f8;
   --color-danger: #b91c1c;
+
+  /* Primary actions and links: 6.6:1 on white, 4.9:1 on the grey page. */
+  --color-brand: #005fa8;
+  /* The upvote arrow (an icon, 3:1 is enough) and its count (4.5:1 text). */
+  --color-upvote: #ff4500;
+  --color-upvote-fg: #c23400;
 
   /* Status pills (SRS UI-02): always with a text label, never colour alone. */
   --color-pending-bg: #fef3c7;
@@ -37,6 +45,6 @@ html {
 }
 
 body {
-  background: var(--color-canvas);
+  background: var(--color-page);
   color: var(--color-body);
 }

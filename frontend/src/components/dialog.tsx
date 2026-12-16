@@ -29,7 +29,7 @@ export function Dialog({
       ref={ref}
       aria-labelledby="dialog-title"
       onClose={onClose}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] overflow-y-auto overscroll-contain rounded-2xl bg-canvas p-0 text-body shadow-xl backdrop:bg-ink/40"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] overflow-y-auto overscroll-contain rounded-md bg-canvas p-0 text-body shadow-xl backdrop:bg-ink/40"
     >
       {open ? (
         <div className="flex flex-col gap-4 p-6">
@@ -41,7 +41,7 @@ export function Dialog({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="-m-1 rounded-lg p-1 text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
+              className="-m-1 rounded-lg p-1 text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
             >
               <span aria-hidden="true" className="block text-xl leading-none">
                 ×

@@ -5,30 +5,27 @@ import { textLink } from "@/lib/ui";
 
 import { NotificationBell } from "./notification-bell";
 import { SignOutButtons } from "./sign-out-buttons";
+import { TopBar } from "./top-bar";
 
-// Frame of the desktop staff consoles (wireframe 11): title bar with the
-// console name and sign-out, then the console's own content.
+// Frame of the desktop staff consoles (wireframe 11): the top bar with the
+// console name, links and sign-out, then the console's own content.
 export function ConsoleShell({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <header className="border-b border-line">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-6 py-3">
-          <p className="text-lg font-bold text-ink">
-            <span translate="no">ClearIssue</span> · {title}
-          </p>
-          <div className="flex items-center gap-3">
-            <Link href="/public" className={textLink}>
-              Public feed
-            </Link>
-            <Link href="/emergency" className={textLink}>
-              Emergency
-            </Link>
-            <NotificationBell />
-            <SignOutButtons />
-          </div>
-        </div>
-      </header>
-      {children}
+      <TopBar title={title}>
+        <Link href="/public" className={`${textLink} hidden px-2 text-sm lg:inline`}>
+          Public feed
+        </Link>
+        <Link href="/emergency" className={`${textLink} hidden px-2 text-sm lg:inline`}>
+          Emergency
+        </Link>
+        <NotificationBell />
+        <SignOutButtons />
+      </TopBar>
+      {/* The console sits on one white sheet over the grey page. */}
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col sm:px-4 sm:py-5">
+        <div className="flex flex-1 flex-col bg-canvas sm:rounded-md sm:border sm:border-line">{children}</div>
+      </div>
     </div>
   );
 }
@@ -36,7 +33,7 @@ export function ConsoleShell({ title, children }: { title: string; children: Rea
 /** A message shown instead of a console to someone with another role. */
 export function NotForYou({ role }: { role: string }) {
   return (
-    <p className="rounded-xl bg-subtle px-4 py-3">
+    <p className="rounded-md bg-subtle px-4 py-3">
       This console is for {role} accounts. Your own work is on the{" "}
       <Link href="/" className={textLink}>
         home page

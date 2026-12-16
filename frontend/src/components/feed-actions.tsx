@@ -8,9 +8,10 @@ import { Field, fieldAria } from "@/components/field";
 import { FormAlert } from "@/components/form-alert";
 import { apiSend } from "@/lib/client-api";
 import type { FeedCard } from "@/lib/types";
-import { inputClass, primaryButton, secondaryButton, textLink } from "@/lib/ui";
+import { actionButton, inputClass, primaryButton, secondaryButton } from "@/lib/ui";
 
-/** FR-PUB-04: "me too", once, not on your own complaint. */
+/** FR-PUB-04: "me too", once, not on your own complaint. There is no
+ * downvote: an upvote says "this affects me too". */
 export function UpvoteButton({ complaint }: { complaint: FeedCard }) {
   const router = useRouter();
   const [voted, setVoted] = useState(complaint.has_upvoted);
@@ -30,55 +31,108 @@ export function UpvoteButton({ complaint }: { complaint: FeedCard }) {
   }
 
   return (
-    <span className="inline-flex items-center gap-2">
+    <div className="relative z-[1] flex flex-col items-center gap-0.5">
       <button
         type="button"
         onClick={upvote}
         disabled={disabled}
         aria-pressed={voted}
-        title={complaint.is_mine ? "You cannot upvote your own complaint" : undefined}
-        className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 font-medium text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-ink disabled:cursor-default disabled:hover:bg-transparent aria-pressed:border-ink"
+        title={complaint.is_mine ? "You cannot upvote your own complaint" : voted ? "You upvoted this" : "Me too"}
+        className="group flex size-8 items-center justify-center rounded-sm text-muted hover:bg-upvote/10 hover:text-upvote focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default disabled:hover:bg-transparent aria-pressed:text-upvote"
       >
-        <span aria-hidden="true">▲</span> Me too <span className="tabular-nums">{count}</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 fill-none stroke-current stroke-2 group-aria-pressed:fill-current">
+          <path d="M12 4l8 9h-5v7H9v-7H4z" strokeLinejoin="round" />
+        </svg>
+        <span className="sr-only">Me too</span>
       </button>
+      <span className={`text-xs font-bold tabular-nums ${voted ? "text-upvote-fg" : "text-ink"}`}>
+        {count}
+        <span className="sr-only"> {count === 1 ? "upvote" : "upvotes"}</span>
+      </span>
       {error ? (
-        <span role="alert" className="text-danger">
+        <span role="alert" className="max-w-10 text-center text-[0.65rem] leading-tight text-danger sm:max-w-12">
           {error}
         </span>
       ) : null}
-    </span>
+    </div>
   );
 }
 
-/** FR-PUB-05: a public comment, 1–1,000 characters. */
-export function PublicCommentForm({ complaintId }: { complaintId: number }) {
+/** FR-PUB-05: a public comment, 1–1,000 characters, or a reply to one. */
+export function PublicCommentForm({
+  complaintId,
+  parentId,
+  onDone,
+}: {
+  complaintId: number;
+  parentId?: number;
+  onDone?: () => void;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const name = parentId ? `reply-${parentId}` : "body";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const body = String(new FormData(form).get("body") ?? "").trim();
+    const body = String(new FormData(form).get(name) ?? "").trim();
     if (!body || body.length > 1000) return setError("Write your comment in 1–1,000 characters");
     setPending(true);
-    const result = await apiSend(`/public/complaints/${complaintId}/comments`, { body });
+    const result = await apiSend(`/public/complaints/${complaintId}/comments`, {
+      body,
+      parent_comment_id: parentId ?? null,
+    });
     setPending(false);
     if (!result.ok) return setError(result.error.detail);
     setError(null);
     form.reset();
+    onDone?.();
     router.refresh();
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-      <Field name="body" label="Add a comment" error={error ?? undefined}>
-        <textarea {...fieldAria("body", error ?? undefined)} rows={3} maxLength={1000} className={inputClass} />
+    <form onSubmit={submit} noValidate className="flex flex-col gap-2">
+      <Field name={name} label={parentId ? "Your reply" : "Add a comment"} error={error ?? undefined}>
+        <textarea
+          {...fieldAria(name, error ?? undefined)}
+          rows={parentId ? 2 : 4}
+          maxLength={1000}
+          placeholder="What are your thoughts?"
+          className={inputClass}
+        />
       </Field>
-      <button type="submit" className={`${primaryButton} self-end`} disabled={pending}>
-        {pending ? "Posting…" : "Post comment"}
-      </button>
+      <div className="flex justify-end gap-2">
+        {onDone ? (
+          <button type="button" className={`${secondaryButton} px-4 py-1 text-sm`} onClick={onDone}>
+            Cancel
+          </button>
+        ) : null}
+        <button type="submit" className={`${primaryButton} px-4 py-1 text-sm`} disabled={pending}>
+          {pending ? "Posting…" : parentId ? "Reply" : "Comment"}
+        </button>
+      </div>
     </form>
+  );
+}
+
+/** "Reply" under a comment: opens the reply form in place. */
+export function ReplyButton({ complaintId, commentId }: { complaintId: number; commentId: number }) {
+  const [open, setOpen] = useState(false);
+  if (open) {
+    return (
+      <div className="mt-1 w-full">
+        <PublicCommentForm complaintId={complaintId} parentId={commentId} onDone={() => setOpen(false)} />
+      </div>
+    );
+  }
+  return (
+    <button type="button" className={actionButton} onClick={() => setOpen(true)}>
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-none stroke-current stroke-2">
+        <path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6.2A8 8 0 1 1 21 12z" strokeLinejoin="round" />
+      </svg>
+      Reply
+    </button>
   );
 }
 
@@ -105,11 +159,14 @@ export function ReportButton({ complaintId, commentId }: { complaintId: number; 
     setOpen(false);
   }
 
-  if (done) return <span className="text-sm text-muted">Reported. Thank you.</span>;
+  if (done) return <span className="px-2 py-1 text-xs text-muted">Reported. Thank you.</span>;
   return (
     <>
-      <button type="button" className={`${textLink} text-sm font-normal text-muted`} onClick={() => setOpen(true)}>
-        Report {what}
+      <button type="button" className={actionButton} onClick={() => setOpen(true)}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-none stroke-current stroke-2">
+          <path d="M5 21V4h11l-1.5 4L16 12H5" strokeLinejoin="round" />
+        </svg>
+        Report<span className="sr-only"> this {what}</span>
       </button>
       <Dialog open={open} title={`Report this ${what}`} onClose={() => setOpen(false)}>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
