@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Sign in · ClearIssue" };
 export default function SignInPage() {
   return (
     <>
-      <h1 className="mb-6 text-center text-xl font-semibold text-ink">Sign in</h1>
+      <h1 className="mb-6 text-center text-2xl font-bold tracking-tight text-ink">Sign in</h1>
       {/* The form reads ?next= from the URL, which is request-time data. */}
       <Suspense>
         <SignInForm />

@@ -48,7 +48,7 @@ export function Directory({ directory }: { directory: EmergencyDirectory }) {
   return (
     <>
       {directory.departments_without_contact.length > 0 ? (
-        <p className="rounded-xl bg-pending-bg px-4 py-3 text-pending-fg">
+        <p className="rounded-md bg-pending-bg px-4 py-3 text-pending-fg">
           No emergency contact yet: {directory.departments_without_contact.map((d) => d.name).join(", ")}.
         </p>
       ) : null}
@@ -94,7 +94,7 @@ export function Directory({ directory }: { directory: EmergencyDirectory }) {
         ) : null}
       </div>
 
-      {groups.length === 0 ? <p className="rounded-xl bg-subtle px-4 py-3">No contacts found.</p> : null}
+      {groups.length === 0 ? <p className="rounded-md bg-subtle px-4 py-3">No contacts found.</p> : null}
       {groups.map(([group, contacts]) => (
         <section key={group} aria-label={group} className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-3">

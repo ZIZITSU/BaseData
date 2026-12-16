@@ -28,7 +28,7 @@ async function Receipt({ params }: { params: PageProps<"/complaints/[id]/receipt
       <span aria-hidden="true" className="text-4xl text-ink">
         ✓
       </span>
-      <h1 className="text-xl font-semibold text-ink">Complaint submitted</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-ink">Complaint submitted</h1>
       <dl className={`${card} grid w-full grid-cols-[auto_1fr] gap-x-6 gap-y-2`}>
         <dt className="text-muted">Complaint ID</dt>
         <dd className="font-mono">{complaint.public_ref}</dd>

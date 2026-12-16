@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Profile · ClearIssue" };
 export default function ProfilePage() {
   return (
     <>
-      <h1 className="text-xl font-semibold text-ink">Profile</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-ink">Profile</h1>
       <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <Profile />
       </Suspense>

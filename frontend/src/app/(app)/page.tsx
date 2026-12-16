@@ -31,7 +31,7 @@ async function Home() {
   const complaints = await apiGet<ComplaintSummary[]>("/complaints/mine");
   return (
     <>
-      <h1 className="text-xl font-semibold text-ink">My complaints</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-ink">My complaints</h1>
       {complaints.length === 0 ? (
         <section className={`${card} flex flex-col items-start gap-2`}>
           <h2 className="font-semibold text-ink">No complaints yet</h2>
@@ -67,8 +67,11 @@ async function Home() {
         </ul>
       )}
       {/* primaryButton is inline-flex, so centre a block wrapper and let the
-          button fill it (mx-auto on the button itself has no effect). */}
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 px-4">
+          button fill it (mx-auto on the button itself has no effect). On a
+          wider screen the top bar has the button instead. The spacer keeps
+          the last complaint clear of it. */}
+      <div aria-hidden="true" className="h-14 sm:hidden" />
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 px-4 sm:hidden">
         <div className="mx-auto max-w-2xl">
           <Link href="/complaints/new" className={`${primaryButton} w-full`}>
             <span aria-hidden="true">+</span> New complaint

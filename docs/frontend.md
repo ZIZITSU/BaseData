@@ -46,8 +46,8 @@ Build each route in the sprint whose backlog item needs it. Built so far
 | `/admin/audit` | Hash-chain checks and head hash, verify now | Institution Admin | S3-03 ✓ |
 | `/check-receipt` | Public receipt check (no sign-in) | anyone | S3-03 ✓ |
 | `/platform` | Institutions | Platform Operator | S1-01 ✓ |
-| `/public` | Public feed: search, filter by status and category, newest or most upvoted, "me too", trending badge | members (staff too) | S4-01 ✓ |
-| `/public/[id]` | Feed card, public timeline, comments, report a complaint or comment | members | S4-01 ✓ |
+| `/public` | Public feed: post cards with an upvote column, Hot / New / Top tabs, sidebar of categories and statuses, search, "me too", trending | members (staff too) | S4-01 ✓ |
+| `/public/[id]` | The post, status history and details beside it, threaded comments with replies, report a complaint or comment | members | S4-01 ✓ |
 | `/review/moderation` | Open abuse reports: hide comment, make private, dismiss (with a reason) | Complaint Authority | S4-01 ✓ |
 | `/emergency` | Emergency directory: 999 banner, search and department filter, on-duty first, Call (logged) and Copy; add, edit, deactivate and confirm for the admin and Management; departments without a contact (admin) | everyone signed in | S4-03 ✓ |
 | `/review` | Review queue: claim, release, approve and route, discard | Complaint Authority | S2-01 ✓ |
@@ -95,7 +95,7 @@ These are installed in `.claude/skills/` and load automatically in Claude
 Code:
 
 - `frontend-design`: when designing a new screen. The visual direction is
-  already fixed by the team prototype and [ui-guidelines.md](ui-guidelines.md);
+  already fixed by [ui-guidelines.md](ui-guidelines.md) (the forum-style feed);
   follow it rather than inventing a new look.
 - `vercel-react-best-practices`: when writing components and data fetching.
 - `web-design-guidelines`: review every new screen with it before opening the

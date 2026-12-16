@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Escalations · ClearIssue Admin" };
 export default function EscalationsPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold text-ink">Escalations</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-ink">Escalations</h1>
       <Suspense fallback={<p className="text-muted">Loading escalations…</p>}>
         <Escalations />
       </Suspense>
@@ -27,7 +27,7 @@ export default function EscalationsPage() {
 async function Escalations() {
   if (!(await getAdmin())) return <NotForYou role="Institution Admin" />;
   const rows = await apiGet<Escalation[]>("/admin/escalations");
-  if (rows.length === 0) return <p className="rounded-xl bg-subtle px-4 py-3">No complaint is escalated to you.</p>;
+  if (rows.length === 0) return <p className="rounded-md bg-subtle px-4 py-3">No complaint is escalated to you.</p>;
   return (
     <table className="w-full text-left">
       <thead className="border-b border-line text-sm text-muted">

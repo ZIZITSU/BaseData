@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Audit log · ClearIssue Admin" };
 export default function AuditPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold text-ink">Audit log</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-ink">Audit log</h1>
       <Suspense fallback={<p className="text-muted">Loading checks…</p>}>
         <Checks />
       </Suspense>
@@ -32,12 +32,12 @@ async function Checks() {
   return (
     <>
       {latest?.broken_log_id ? (
-        <p role="alert" className="rounded-xl border border-danger px-4 py-3 font-semibold text-danger">
+        <p role="alert" className="rounded-md border border-danger px-4 py-3 font-semibold text-danger">
           The action log has been tampered with: entry {latest.broken_log_id} does not match its hash. Contact the
           platform operator.
         </p>
       ) : null}
-      <section className="flex flex-col gap-2 rounded-2xl border border-line p-4">
+      <section className="flex flex-col gap-2 rounded-md border border-line p-4">
         <h2 className="font-semibold text-ink">Chain head</h2>
         {latest ? (
           <>

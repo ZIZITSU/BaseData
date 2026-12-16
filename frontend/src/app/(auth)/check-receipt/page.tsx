@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Check a receipt · ClearIssue" };
 export default function CheckReceiptPage() {
   return (
     <>
-      <h1 className="mb-1 text-center text-xl font-semibold text-ink">Check a receipt</h1>
+      <h1 className="mb-1 text-center text-2xl font-bold tracking-tight text-ink">Check a receipt</h1>
       <p className="mb-6 text-center text-muted">
         Enter the complaint ID and receipt hash from your receipt email. We check that the complaint as first submitted
         has not been changed.

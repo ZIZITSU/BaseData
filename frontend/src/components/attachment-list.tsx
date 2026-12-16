@@ -9,7 +9,7 @@ export function AttachmentList({ complaintId, attachments }: { complaintId: numb
   return (
     <ul className="flex flex-col gap-2">
       {attachments.map((attachment) => (
-        <li key={attachment.attachment_id} className="flex flex-col gap-2 rounded-xl bg-subtle px-3 py-2">
+        <li key={attachment.attachment_id} className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-2">
           {attachment.kind === "VOICE" ? (
             <audio
               controls

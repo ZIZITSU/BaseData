@@ -3,15 +3,28 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+
 // UI-01: Home, Public (the feed, S4-01), Emergency (FR-EMC-03), Profile.
 const ITEMS = [
-  { href: "/", label: "Home" },
-  { href: "/public", label: "Public" },
-  { href: "/emergency", label: "Emergency" },
-  { href: "/profile", label: "Profile" },
+  { href: "/", label: "Home", icon: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
+  { href: "/public", label: "Public", icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" },
+  { href: "/emergency", label: "Emergency", icon: "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" },
+  { href: "/profile", label: "Profile", icon: "M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z" },
 ];
 
-/** The bottom navigation with the current page highlighted. */
+function isCurrent(pathname: string | null, href: string) {
+  return pathname !== null && (href === "/" ? pathname === "/" : pathname.startsWith(href));
+}
+
+function Icon({ d }: { d: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[1.15rem] shrink-0 fill-none stroke-current stroke-[1.75]">
+      <path d={d} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** The bottom navigation, on every screen size, with the current page highlighted. */
 export function BottomNav() {
   return <BottomNavLinks pathname={usePathname()} />;
 }
@@ -21,20 +34,21 @@ export function BottomNavLinks({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-canvas pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-canvas/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
     >
-      <ul className="mx-auto flex max-w-2xl">
+      <ul className="mx-auto flex max-w-md">
         {ITEMS.map((item) => {
-          const current = pathname !== null && (item.href === "/" ? pathname === "/" : pathname.startsWith(item.href));
+          const current = isCurrent(pathname, item.href);
           return (
             <li key={item.href} className="flex-1">
               <Link
                 href={item.href}
                 aria-current={current ? "page" : undefined}
-                className={`block py-4 text-center text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${
+                className={`flex flex-col items-center gap-0.5 py-2.5 text-xs transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${
                   current ? "font-semibold text-ink" : "text-muted hover:text-ink"
                 }`}
               >
+                <Icon d={item.icon} />
                 {item.label}
               </Link>
             </li>

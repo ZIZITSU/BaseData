@@ -9,6 +9,66 @@ was decided, and what the next person should know.
 
 ---
 
+## 2026-12-16 · Forum-style UI and threaded comments (S4-01 follow-up)
+
+**Who**: Mueej Al Basit (branch `mueej/reddit-ui`).
+
+**Delivered**
+
+- **New look for the whole app** (`docs/ui-guidelines.md` rewritten): grey
+  page with white cards, a white top bar (logo, search over the public
+  feed, bell, "New complaint" and the profile for complainants), blue pill
+  buttons, IBM Plex Sans, new tokens `page`, `brand`, `upvote`,
+  `upvote-fg`; on a desktop a left navigation column (the bottom navigation
+  stays on phones, UI-01). Staff consoles sit on one white sheet; the
+  sign-in screens on a white card.
+- **Feed** (`/public`): post cards with an upvote column, `c/Category •
+  Posted by … • 3h ago`, Hot / New / Top tabs (Hot is the default), a
+  sidebar of categories and statuses (a "Filter" menu with search on
+  phones). `/public/[id]`: the post, status history and details beside it,
+  threaded comments with Reply, "OP" for the complainant.
+- **Threaded comments** (migration 0037): `comment.parent_comment_id` with a
+  tenant-composite FK and `ck_comment_parent`; `add_public_comment` takes
+  the comment it replies to (it must be a visible public comment of the
+  same complaint, else P0002); `public_comments` returns
+  `parent_comment_id`. pgTAP `0024_comment_replies_test.sql`; pytest
+  `test_reply_to_a_comment`, `test_hot_sort`.
+- **Hot sort** in `GET /public/complaints?sort=hot`: `(upvotes + 1) / (age
+  in hours + 2)^1.5`. No index (it changes with the clock); 12 ms on the
+  bulk data, 45 ms through the view (`docs/performance.md`, Q13).
+
+- **Notion-like restyle** (same day, after feedback that the first version
+  looked dated): white canvas, warm `sidebar` (desktop navigation with logo
+  and search), warm text `#37352f`, hairline borders, soft status and
+  category tags, Inter, links as text with a soft underline, and subtle
+  motion (`animate-fade-in`, `animate-rise`, `animate-pop`, all behind
+  `motion-safe:`).
+- **Layout simplified** (same day): the search is in the centre of an
+  always-visible top bar; the sidebar is gone and Home / Public / Emergency
+  / Profile are a fixed bottom bar on every screen size, with bottom
+  padding so nothing is hidden under it; the feed is just the posts, with
+  Hot / New / Top and a Filter menu (categories, statuses) and removable
+  filter tags. Upvotes stay one-way (no undo, no downvote).
+
+**Verified**: `npm run lint`, `npm run reset-db`, `npm test` (838 pgTAP in
+24 files, all 150 routines covered, 164 pytest), `npm run test:e2e`; every
+screen checked in the browser at 1366 px and 390 px.
+
+**Not done / decided**
+
+- This replaces the prototype look that SRS 8.1.3 refers to; **the team
+  should agree** before it is merged, and the SRS/report should say the
+  design changed.
+- `docs/wireframes/` still show the first prototype.
+- `docs/er-diagram.*` not regenerated (graphviz is not installed here); run
+  `make er-diagram` for the new `comment.parent_comment_id`.
+- There is no downvote on purpose: an upvote means "this affects me too"
+  (FR-PUB-04).
+
+**Next**: team review of the new look; regenerate the ER diagram; FD-01.
+
+---
+
 ## 2026-12-06 · Sprints 3 and 4 and most of hardening (S3-01 – S3-05, S4-01 – S4-03, TH-01, TH-02, TH-03)
 
 **Who**: Mahir Labib (on branch `mahir`, one commit per item; the backlog

@@ -76,3 +76,45 @@ def test_upvote_comment_report_and_moderate(sign_in, world):
     )
     assert resolved.status_code == 204
     assert reviewer.get(f"{API}/moderation/reports").json() == []
+
+
+def test_reply_to_a_comment(sign_in, world):
+    complaint_id = public_complaint(sign_in, world)
+    other = public_complaint(sign_in, world, title="Another complaint")
+    manager = sign_in("manager_a")
+    top = manager.post(
+        f"{API}/public/complaints/{complaint_id}/comments", json={"body": "Parts ordered"}
+    ).json()["id"]
+
+    student = sign_in("student_a")
+    reply = student.post(
+        f"{API}/public/complaints/{complaint_id}/comments",
+        json={"body": "Thanks", "parent_comment_id": top},
+    )
+    assert reply.status_code == 201
+    comments = student.get(f"{API}/public/complaints/{complaint_id}").json()["comments"]
+    assert [(c["body"], c["parent_comment_id"]) for c in comments] == [
+        ("Parts ordered", None),
+        ("Thanks", top),
+    ]
+
+    # Not allowed: a reply to a comment of another complaint.
+    wrong = student.post(
+        f"{API}/public/complaints/{other}/comments",
+        json={"body": "Wrong thread", "parent_comment_id": top},
+    )
+    assert wrong.status_code == 404
+
+
+def test_hot_sort(sign_in, world):
+    public_complaint(sign_in, world, title="Older complaint about lights")
+    public_complaint(sign_in, world, title="Newer complaint about lights")
+    feed = sign_in("reviewer_a").get(f"{API}/public/complaints", params={"sort": "hot"})
+    assert feed.status_code == 200
+    # Same upvotes: the newer complaint is hotter.
+    assert [card["title"] for card in feed.json()["items"]] == [
+        "Newer complaint about lights",
+        "Older complaint about lights",
+    ]
+    bad = sign_in("reviewer_a").get(f"{API}/public/complaints", params={"sort": "random"})
+    assert bad.status_code == 422

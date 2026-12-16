@@ -1,31 +1,63 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. Use these through Tailwind classes (bg-ink, text-muted,
+ * Design tokens. Use these through Tailwind classes (bg-brand, text-muted,
  * bg-pending-bg ...) rather than raw hex values. Rationale and usage rules:
  * docs/ui-guidelines.md.
  */
 @theme {
-  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  /* Base */
+  /* Base: a calm document look. White canvas,
+     warm dark text and hairline borders. Muted text is 5.4:1 on white and
+     4.8:1 on the hover grey. */
+  --color-page: #ffffff;
   --color-canvas: #ffffff;
-  --color-ink: #000000;
-  --color-body: #27272a;
-  --color-muted: #52525b;
-  --color-line: #e4e4e7;
-  --color-subtle: #f4f4f5;
+  --color-ink: #37352f;
+  --color-body: #37352f;
+  --color-muted: #6b6a66;
+  --color-line: #e9e9e7;
+  --color-subtle: #f1f1ef;
   --color-danger: #b91c1c;
 
-  /* Status pills (SRS UI-02): always with a text label, never colour alone. */
-  --color-pending-bg: #fef3c7;
-  --color-pending-fg: #854d0e;
-  --color-progress-bg: #dbeafe;
-  --color-progress-fg: #1e40af;
-  --color-resolved-bg: #dcfce7;
-  --color-resolved-fg: #166534;
-  --color-closed-bg: #f4f4f5;
-  --color-closed-fg: #3f3f46;
+  /* Primary actions and links: 5.2:1 on white, white text on it 5.2:1. */
+  --color-brand: #1a6dc2;
+  /* The upvote arrow (an icon, 3:1 is enough) and its count (4.5:1 text). */
+  --color-upvote: #d9730d;
+  --color-upvote-fg: #ad5b06;
+
+  /* Status pills (SRS UI-02): soft tags, always with a text label. */
+  --color-pending-bg: #fbf3db;
+  --color-pending-fg: #956400;
+  --color-progress-bg: #e7f3f8;
+  --color-progress-fg: #1f6c9f;
+  --color-resolved-bg: #edf3ec;
+  --color-resolved-fg: #346538;
+  --color-closed-bg: #f1f1ef;
+  --color-closed-fg: #5f5e5b;
+
+  /* Subtle motion: things settle into place, nothing bounces. Every use is
+     behind motion-safe:, so "reduce motion" turns it off. */
+  --animate-fade-in: fade-in 180ms ease-out both;
+  --animate-rise: rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pop: pop 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  @keyframes pop {
+    40% {
+      transform: scale(1.25);
+    }
+  }
 }
 
 html {
@@ -37,6 +69,10 @@ html {
 }
 
 body {
-  background: var(--color-canvas);
+  background: var(--color-page);
   color: var(--color-body);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-brand) 20%, transparent);
 }

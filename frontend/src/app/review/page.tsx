@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Review queue · ClearIssue" };
 export default function ReviewPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold text-ink">Review queue</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-ink">Review queue</h1>
       <Suspense fallback={<p className="text-muted">Loading the queue…</p>}>
         <Queue />
       </Suspense>

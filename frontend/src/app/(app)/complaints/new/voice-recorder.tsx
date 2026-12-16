@@ -96,7 +96,7 @@ export function VoiceRecorder({
             <button type="button" className={secondaryButton} onClick={start}>
               Record voice (up to 3 min)
             </button>
-            <label className={`${secondaryButton} cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-ink`}>
+            <label className={`${secondaryButton} cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-brand`}>
               Choose audio file
               <input
                 type="file"

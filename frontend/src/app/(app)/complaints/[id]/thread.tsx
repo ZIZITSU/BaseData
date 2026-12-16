@@ -52,7 +52,7 @@ export function Thread({
               type="button"
               aria-pressed={tab === value}
               onClick={() => setTab(value)}
-              className={`${secondaryButton} py-1.5 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-canvas`}
+              className={`${secondaryButton} py-1.5 text-sm aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-canvas`}
             >
               {label}
             </button>
@@ -61,7 +61,7 @@ export function Thread({
       ) : null}
       {tab === "INTERNAL" ? <p className="text-sm text-muted">Only staff working on this complaint see internal notes.</p> : null}
       {shown.length === 0 ? (
-        <p className="rounded-xl bg-subtle px-4 py-3 text-muted">No messages yet.</p>
+        <p className="rounded-md bg-subtle px-4 py-3 text-muted">No messages yet.</p>
       ) : (
         <ol className="flex flex-col gap-3">
           {shown.map((message) => (
@@ -78,7 +78,7 @@ function MessageItem({ complaintId, message }: { complaintId: number; message: M
   const [editing, setEditing] = useState(false);
   return (
     <li
-      className={`flex flex-col gap-2 rounded-2xl border px-4 py-3 ${message.is_mine ? "border-ink/30 bg-subtle" : "border-line"}`}
+      className={`flex flex-col gap-2 rounded-md border px-4 py-3 ${message.is_mine ? "border-ink/30 bg-subtle" : "border-line"}`}
     >
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="font-semibold text-ink">{message.is_mine ? "You" : message.author_name}</span>
@@ -194,7 +194,7 @@ export function Composer({
   }
 
   return (
-    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-2xl border border-line p-4">
+    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-md border border-line p-4">
       <FormAlert message={errors.form} />
       <Field
         name={`${prefix}-body`}

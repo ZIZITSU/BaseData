@@ -26,7 +26,7 @@ async function Dashboard() {
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <h1 className="text-2xl font-semibold text-ink">{dashboard.department_name}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-ink">{dashboard.department_name}</h1>
         <Link href="/reports" className={textLink}>
           Reports
         </Link>

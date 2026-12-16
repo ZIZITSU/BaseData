@@ -28,7 +28,7 @@ export function CategoriesPanel({ categories, departments }: { categories: Admin
         </button>
       </div>
       {categories.length === 0 ? (
-        <p className="rounded-xl bg-subtle px-4 py-3">No categories yet. Complainants need at least one to file.</p>
+        <p className="rounded-md bg-subtle px-4 py-3">No categories yet. Complainants need at least one to file.</p>
       ) : (
         <table className="w-full text-left">
           <thead className="border-b border-line text-sm text-muted">

@@ -71,7 +71,7 @@ export function ReviewPanel({
             type="button"
             aria-pressed={tab === value}
             onClick={() => setTab(value)}
-            className={`${secondaryButton} py-1.5 text-sm aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-canvas`}
+            className={`${secondaryButton} py-1.5 text-sm aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-canvas`}
           >
             {label}
           </button>
@@ -79,7 +79,7 @@ export function ReviewPanel({
       </div>
       <FormAlert message={error} />
       {rows.length === 0 ? (
-        <p className="rounded-xl bg-subtle px-4 py-3">
+        <p className="rounded-md bg-subtle px-4 py-3">
           {tab === "waiting" ? "Nothing is waiting for review." : "You have no claimed complaints."}
         </p>
       ) : (
@@ -207,7 +207,7 @@ function ReviewForm({
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1 rounded-xl bg-subtle px-4 py-3">
+      <div className="flex flex-col gap-1 rounded-md bg-subtle px-4 py-3">
         <p className="font-semibold break-words text-ink">{complaint.title}</p>
         <p className="line-clamp-4 text-sm whitespace-pre-line break-words">{complaint.description}</p>
         <p className="text-sm text-muted">

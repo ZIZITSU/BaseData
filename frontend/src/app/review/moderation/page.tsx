@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Moderation · ClearIssue" };
 export default function ModerationPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold text-ink">Moderation</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-ink">Moderation</h1>
       <Suspense fallback={<p className="text-muted">Loading reports…</p>}>
         <Reports />
       </Suspense>

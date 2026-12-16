@@ -7,8 +7,8 @@ export function FormAlert({ message, tone = "error" }: { message?: string | null
         <p
           className={
             tone === "error"
-              ? "rounded-xl border border-danger/30 bg-danger/5 px-4 py-3 text-danger"
-              : "rounded-xl bg-subtle px-4 py-3 text-body"
+              ? "rounded-md border border-danger/30 bg-danger/5 px-4 py-3 text-danger"
+              : "rounded-md bg-subtle px-4 py-3 text-body"
           }
         >
           {message}

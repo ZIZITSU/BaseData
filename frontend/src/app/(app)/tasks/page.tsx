@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "My tasks · ClearIssue" };
 export default function TasksPage() {
   return (
     <>
-      <h1 className="text-xl font-semibold text-ink">My tasks</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-ink">My tasks</h1>
       <Suspense fallback={<p className="text-muted">Loading your tasks…</p>}>
         <Tasks />
       </Suspense>
@@ -29,7 +29,7 @@ async function Tasks() {
   const user = await getCurrentUser();
   if (user.role !== "WORKER") {
     return (
-      <p className="rounded-xl bg-subtle px-4 py-3">
+      <p className="rounded-md bg-subtle px-4 py-3">
         Tasks are for Worker accounts.{" "}
         <Link href="/" className={textLink}>
           Go home

@@ -31,7 +31,7 @@ const ACTIONS: Record<string, string> = {
 export function Timeline({ entries }: { entries: TimelineEntry[] }) {
   if (entries.length === 0) return null;
   return (
-    <details className="rounded-2xl border border-line p-4">
+    <details className="rounded-md border border-line p-4">
       <summary className="cursor-pointer font-medium text-ink">Timeline ({entries.length})</summary>
       <ol className="mt-3 flex flex-col gap-3 border-l border-line pl-4">
         {entries.map((entry) => {
