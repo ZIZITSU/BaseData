@@ -43,6 +43,7 @@ milliseconds.
 | Q10 SRS 4.4 | open complaints the escalation job scans | 7.286 ms | 7.192 ms |
 | Q11 NFR-SEC-06 | one author's comments of the last 10 minutes (before every comment) | 4.880 ms | 0.059 ms (`ix_comment_author`, 0036) |
 | Q12 FR-RPT-08 | report R1 summary (ROLLUP) over all 50,000 complaints | 69.165 ms | no index (see below) |
+| Q13 FR-PUB-07 | the public feed, "hot" (upvotes weighed down by age) | 12.431 ms | no index (see below) |
 
 - Q1–Q2 are the audit queries of FR-AUD-07 ("within 3 s"): both now read a
   few index entries instead of scanning 238,000 log rows.
@@ -63,6 +64,13 @@ milliseconds.
 - Q12 (S4-02) counts every complaint of the institution by design, so it
   reads them all; 69 ms on 50,000 complaints is well inside the report
   refresh target (FR-RPT-09), and no index can avoid reading the rows.
+- Q13 (the "Hot" tab) ranks by `(upvote_count + 1) / (age in hours +
+  2)^1.5`, which changes with the clock, so no index can hold its order:
+  PostgreSQL reads the 16,814 public rows through `ix_complaint_feed_newest`
+  and keeps the top 20 (top-N heapsort). Written first with `numeric`
+  arithmetic (what `extract()` returns) it took 203.5 ms; casting the age
+  to `float8` brought it to 12.4 ms. Through `v_public_feed`, as the API
+  runs it, it is 45 ms (Top: 3 ms), so no index was added.
 
 ## Row-level security cost (0028)
 
