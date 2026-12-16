@@ -71,3 +71,10 @@ SELECT set_config('app.user_id', :'admin', false), set_config('app.institution_i
        set_config('app.role', 'INSTITUTION_ADMIN', false) \g /dev/null
 EXPLAIN (ANALYZE, COSTS OFF, SUMMARY ON)
 SELECT * FROM report_status_summary(NULL, NULL);
+
+\echo '== Q13 FR-PUB-07: the public feed, hot (upvotes weighed down by age; no index)'
+EXPLAIN (ANALYZE, COSTS OFF, SUMMARY ON)
+SELECT complaint_id, public_ref, title, upvote_count, created_at FROM complaint
+WHERE institution_id = :inst AND visibility = 'PUBLIC' AND is_public_status(status)
+ORDER BY (upvote_count + 1) / power(extract(epoch FROM now() - created_at)::float8 / 3600 + 2, 1.5) DESC,
+         created_at DESC LIMIT 20;

@@ -30,11 +30,17 @@ FEED_FILTER = (
     " AND (%(search)s::text IS NULL OR title ILIKE %(search)s OR description ILIKE %(search)s"
     "      OR public_ref ILIKE %(search)s)"
 )
-# Two fixed queries, so each ORDER BY matches its index (docs/performance.md).
+# Fixed queries, so "newest" and "upvotes" each ORDER BY their index
+# (docs/performance.md). "hot" is upvotes weighed down by age in hours (the
+# usual "gravity" ranking): a fresh complaint with a few upvotes rises above
+# an old one with many. It sorts the filtered feed and uses no index.
 FEED_QUERIES = {
     "newest": FEED_FILTER + " ORDER BY created_at DESC LIMIT %(limit)s OFFSET %(offset)s",
     "upvotes": FEED_FILTER
     + " ORDER BY upvote_count DESC, created_at DESC LIMIT %(limit)s OFFSET %(offset)s",
+    "hot": FEED_FILTER + " ORDER BY (upvote_count + 1)"
+    " / power(extract(epoch FROM now() - created_at)::float8 / 3600 + 2, 1.5) DESC,"
+    " created_at DESC LIMIT %(limit)s OFFSET %(offset)s",
 }
 
 
@@ -73,6 +79,8 @@ class TimelineStep(BaseModel):
 
 class PublicComment(BaseModel):
     comment_id: int
+    # The comment this one replies to, or None (0037).
+    parent_comment_id: int | None
     body: str
     created_at: datetime
     author_name: str
@@ -90,6 +98,7 @@ class FeedDetail(FeedCard):
 
 class CommentIn(BaseModel):
     body: str = Field(max_length=2000)
+    parent_comment_id: int | None = None
 
 
 class ReportIn(BaseModel):
@@ -127,11 +136,11 @@ def feed(
     display_status: Annotated[
         Literal["PENDING", "IN_PROGRESS", "RESOLVED"] | None, Query(alias="status")
     ] = None,
-    sort: Literal["newest", "upvotes"] = "newest",
+    sort: Literal["hot", "newest", "upvotes"] = "newest",
     q: Annotated[str | None, Query(max_length=100)] = None,
     page: Annotated[int, Query(ge=1, le=500)] = 1,
 ) -> FeedPage:
-    """FR-PUB-07: filter by category and status, search, newest or most upvoted."""
+    """FR-PUB-07: filter by category and status, search; hot, newest or most upvoted."""
     search = "%" + q.strip() + "%" if q and q.strip() else None
     rows = conn.execute(
         FEED_QUERIES[sort],
@@ -189,8 +198,10 @@ def upvote(complaint_id: int, _: User, conn: Conn) -> None:
 
 @router.post("/public/complaints/{complaint_id}/comments", status_code=status.HTTP_201_CREATED)
 def comment(complaint_id: int, body: CommentIn, _: User, conn: Conn) -> Created:
+    """FR-PUB-05: a public comment, or a reply to one (0037)."""
     row = conn.execute(
-        "SELECT add_public_comment(%s, %s) AS id", (complaint_id, body.body)
+        "SELECT add_public_comment(%s, %s, %s) AS id",
+        (complaint_id, body.body, body.parent_comment_id),
     ).fetchone()
     return Created(id=row["id"])
 
