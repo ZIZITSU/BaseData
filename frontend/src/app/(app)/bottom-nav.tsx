@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { navItem } from "@/lib/ui";
 
 // UI-01: Home, Public (the feed, S4-01), Emergency (FR-EMC-03), Profile.
 const ITEMS = [
@@ -25,7 +24,7 @@ function Icon({ d }: { d: string }) {
   );
 }
 
-/** The bottom navigation (phones) with the current page highlighted. */
+/** The bottom navigation, on every screen size, with the current page highlighted. */
 export function BottomNav() {
   return <BottomNavLinks pathname={usePathname()} />;
 }
@@ -35,9 +34,9 @@ export function BottomNavLinks({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-canvas/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-canvas/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
     >
-      <ul className="mx-auto flex max-w-2xl">
+      <ul className="mx-auto flex max-w-md">
         {ITEMS.map((item) => {
           const current = isCurrent(pathname, item.href);
           return (
@@ -56,27 +55,6 @@ export function BottomNavLinks({ pathname }: { pathname: string | null }) {
           );
         })}
       </ul>
-    </nav>
-  );
-}
-
-/** The same links as a left column on a desktop. */
-export function SideNav() {
-  return <SideNavLinks pathname={usePathname()} />;
-}
-
-export function SideNavLinks({ pathname }: { pathname: string | null }) {
-  return (
-    <nav aria-label="Main" className="flex flex-col gap-0.5">
-      {ITEMS.map((item) => {
-        const current = isCurrent(pathname, item.href);
-        return (
-          <Link key={item.href} href={item.href} aria-current={current ? "page" : undefined} className={navItem(current)}>
-            <Icon d={item.icon} />
-            {item.label}
-          </Link>
-        );
-      })}
     </nav>
   );
 }

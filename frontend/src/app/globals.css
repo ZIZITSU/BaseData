@@ -8,12 +8,11 @@
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  /* Base: a calm document look. White canvas, a warm off-white sidebar,
+  /* Base: a calm document look. White canvas,
      warm dark text and hairline borders. Muted text is 5.4:1 on white and
      4.8:1 on the hover grey. */
   --color-page: #ffffff;
   --color-canvas: #ffffff;
-  --color-sidebar: #f7f7f5;
   --color-ink: #37352f;
   --color-body: #37352f;
   --color-muted: #6b6a66;

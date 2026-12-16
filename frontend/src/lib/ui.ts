@@ -44,7 +44,7 @@ export const actionButton =
   "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-subtle hover:text-ink " +
   `${motion} ${focus}`;
 
-// A row in a navigation list (sidebar links, filters).
+// A row in a navigation list (the Filter menu).
 export const navItem = (active: boolean) =>
   "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors duration-150 " +
   (active ? "bg-subtle font-medium text-ink " : "text-muted hover:bg-subtle hover:text-ink ") +

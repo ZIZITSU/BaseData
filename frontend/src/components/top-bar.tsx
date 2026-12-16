@@ -22,7 +22,7 @@ export function BrandLink() {
       className="flex shrink-0 items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-brand"
     >
       <BrandMark />
-      <span translate="no" className="text-[0.95rem] font-semibold tracking-tight text-ink">
+      <span translate="no" className="text-[0.95rem] font-semibold tracking-tight text-ink max-sm:sr-only">
         ClearIssue
       </span>
     </Link>
@@ -59,31 +59,20 @@ export function SearchBox({ id }: { id: string }) {
 }
 
 /**
- * The slim white bar across the top. Staff consoles show the mark, their
- * title and a search box in it; the complainant screens have those in the
- * sidebar on a desktop (`withSidebar`), so the bar only holds the controls
- * on the right there.
+ * The white bar across the top of every signed-in screen, always visible:
+ * the mark (with the console name on staff consoles), the search box in the
+ * centre, and the screen's own controls on the right.
  */
-export function TopBar({
-  title,
-  withSidebar = false,
-  children,
-}: {
-  title?: string;
-  withSidebar?: boolean;
-  children?: ReactNode;
-}) {
+export function TopBar({ title, children }: { title?: string; children?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-canvas/85 backdrop-blur-md">
-      <div className={`mx-auto flex h-12 w-full items-center gap-3 px-3 sm:px-4 ${title ? "max-w-7xl" : ""}`}>
-        <div className={withSidebar ? "lg:hidden" : ""}>
+    <header className="sticky top-0 z-20 border-b border-line bg-canvas/90 backdrop-blur-md">
+      <div className="mx-auto grid h-14 w-full max-w-7xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 sm:grid-cols-[1fr_minmax(0,28rem)_1fr] sm:gap-4 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2">
           <BrandLink />
+          {title ? <span className="hidden truncate text-sm text-muted md:inline">/ {title}</span> : null}
         </div>
-        {title ? <span className="hidden shrink-0 text-sm text-muted md:inline">/ {title}</span> : null}
-        <div className={`mx-auto w-full max-w-md max-sm:hidden ${withSidebar ? "lg:hidden" : ""}`}>
-          <SearchBox id="top-search" />
-        </div>
-        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">{children}</div>
+        <SearchBox id="top-search" />
+        <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-1.5">{children}</div>
       </div>
     </header>
   );
