@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     # which the tests read. In docker compose they go to Mailpit.
     smtp_host: str = ""
     smtp_port: int = 1025
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_use_tls: bool = False
     mail_from: str = "ClearIssue <no-reply@clearissue.local>"
     # Uploaded attachments (a docker volume in development).
     upload_dir: str = "/data/uploads"

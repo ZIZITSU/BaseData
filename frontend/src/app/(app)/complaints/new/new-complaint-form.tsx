@@ -273,12 +273,14 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
       }}
       onKeyDown={(event) => {
         if (event.key === "Tab" && !event.shiftKey && preview &&
-            event.target instanceof HTMLTextAreaElement && event.target.name === "description" &&
+            ((event.target instanceof HTMLTextAreaElement && event.target.name === "description") ||
+              (event.target instanceof HTMLInputElement && event.target.name === "title")) &&
             !event.target.value.trim()) {
+          const targetName = event.target.name;
           event.preventDefault();
           applySuggestion();
           requestAnimationFrame(() => {
-            const field = formRef.current?.elements.namedItem("description");
+            const field = formRef.current?.elements.namedItem(targetName);
             if (field instanceof HTMLElement) field.focus();
           });
         }
@@ -293,6 +295,7 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
         categories={categories}
         errors={errors}
         initial={draft}
+        titlePreview={preview?.title}
         descriptionPreview={preview?.description}
         onCategoryChange={(category) => setSensitive(category?.is_sensitive ?? false)}
       />
@@ -327,7 +330,7 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
         {photo && (
           <button type="button" className={secondaryButton} disabled={suggesting || transcribing || pending}
             onClick={() => requestSuggestion(undefined, photo)}>
-            Analyze photo with Gemini
+            Analyze photo
           </button>
         )}
         {photo && <p className="text-xs text-muted">Only send photos without faces or personal information.</p>}
@@ -336,7 +339,7 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
           <div className="flex w-full flex-col gap-1 rounded-md bg-subtle px-3 py-2 text-sm">
             <p className="font-medium">{suggestion.title}</p>
             <p>{suggestion.description}</p>
-            {preview && <p className="text-muted">Press Tab in an empty Description to apply this draft.</p>}
+            {preview && <p className="text-muted">Press Tab in an empty Title or Description to apply this draft.</p>}
             <p className="text-muted">
               {categories.find((category) => category.category_id === suggestion.category_id)?.name ?? "Category needs review"}
               {suggestion.department_name && ` · ${suggestion.department_name}`}

@@ -21,10 +21,12 @@ export function ComplaintFields({
   initial,
   onCategoryChange,
   compact = false,
+  titlePreview,
   descriptionPreview,
 }: {
   categories: Category[];
   compact?: boolean;
+  titlePreview?: string;
   descriptionPreview?: string;
   errors: Errors;
   initial?: { title: string; description: string; category_id: number; location: string | null };
@@ -74,7 +76,7 @@ export function ComplaintFields({
           maxLength={100}
           defaultValue={initial?.title}
           onChange={(event) => setTitleLength(event.target.value.length)}
-          placeholder="e.g. Broken fan in Room 301"
+          placeholder={titlePreview || "e.g. Broken fan in Room 301"}
           autoComplete="off"
         />
       </Field>

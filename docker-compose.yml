@@ -61,8 +61,12 @@ services:
       ENGLISH_WHISPER_MODEL: ${ENGLISH_WHISPER_MODEL:-small}
       BANGLA_WHISPER_MODEL: ${BANGLA_WHISPER_MODEL:-SayedShaun/bengali-whisper-medium-ct2}
       WEB_BASE_URL: http://localhost:${WEB_PORT:-3000}
-      SMTP_HOST: mail
-      SMTP_PORT: "1025"
+      SMTP_HOST: ${SMTP_HOST:-mail}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-ClearIssue <no-reply@clearissue.local>}
       UPLOAD_DIR: /data/uploads
       # Development serves plain http. Chrome accepts a Secure cookie on
       # http://localhost, Safari does not (sign-in "works" but you stay on the
@@ -94,8 +98,12 @@ services:
       HOME: /tmp
       DATABASE_URL: postgresql://clearissue_app:${APP_DB_PASSWORD:-clearissue_app}@db:5432/${POSTGRES_DB:-clearissue}
       WEB_BASE_URL: http://localhost:${WEB_PORT:-3000}
-      SMTP_HOST: mail
-      SMTP_PORT: "1025"
+      SMTP_HOST: ${SMTP_HOST:-mail}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-ClearIssue <no-reply@clearissue.local>}
     volumes:
       - ./backend:/app
     command: ["python", "-m", "app.worker"]
