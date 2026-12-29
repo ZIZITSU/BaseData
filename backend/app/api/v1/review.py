@@ -7,7 +7,8 @@ from typing import Literal
 from fastapi import APIRouter, status
 from pydantic import BaseModel
 
-from app.api.v1.complaints import OVERVIEW, Overview
+from app.ai_intake import Suggestion
+from app.api.v1.complaints import Overview
 from app.db import Conn
 from app.session import User
 
@@ -40,15 +41,25 @@ class ReviewDecision(BaseModel):
     note: str | None = None
 
 
+class ReviewItem(Overview):
+    intake_suggestion: Suggestion | None = None
+    routing_reason: str | None = None
+
+
 @router.get("/queue")
-def review_queue(_: User, conn: Conn) -> list[Overview]:
+def review_queue(_: User, conn: Conn) -> list[ReviewItem]:
     """FR-REV-01: complaints waiting for review or being reviewed, in the
     reviewer's scope (sensitive ones only for sensitive-case reviewers),
     oldest first. Expired claims are released first (FR-REV-02)."""
     conn.execute("SELECT require_role('AUTHORITY')")
     conn.execute("CALL release_expired_claims()")
     return conn.execute(
-        OVERVIEW + " WHERE status IN ('SUBMITTED', 'UNDER_REVIEW')"
+        "SELECT c.*, (SELECT s.suggestion FROM intake_suggestion s"
+        " WHERE s.complaint_id = c.complaint_id ORDER BY s.suggestion_id DESC LIMIT 1)"
+        " AS intake_suggestion, (SELECT l.details->>'reason' FROM action_log l"
+        " WHERE l.complaint_id = c.complaint_id AND l.action_type = 'ROUTING_RETURNED'"
+        " ORDER BY l.created_at DESC LIMIT 1) AS routing_reason FROM v_complaint_overview c"
+        " WHERE status IN ('SUBMITTED', 'UNDER_REVIEW')"
         " ORDER BY created_at, complaint_id"
     ).fetchall()
 

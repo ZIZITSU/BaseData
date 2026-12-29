@@ -54,6 +54,11 @@ def re_review(complaint_id: int, body: Reason, _: User, conn: Conn) -> None:
     conn.execute("CALL request_re_review(%s, %s)", (complaint_id, body.reason))
 
 
+@router.post("/{complaint_id}/return-routing", status_code=status.HTTP_204_NO_CONTENT)
+def return_routing(complaint_id: int, body: Reason, _: User, conn: Conn) -> None:
+    conn.execute("CALL return_misrouted_complaint(%s, %s)", (complaint_id, body.reason))
+
+
 @router.post("/{complaint_id}/priority", status_code=status.HTTP_204_NO_CONTENT)
 def set_priority(complaint_id: int, body: PriorityChange, _: User, conn: Conn) -> None:
     """Raise (reviewers, Management) or lower (Management, with a note) the priority."""

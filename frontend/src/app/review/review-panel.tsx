@@ -215,6 +215,23 @@ function ReviewForm({
           {complaint.location ? ` · ${complaint.location}` : ""}
         </p>
       </div>
+      {complaint.intake_suggestion && (
+        <div className="rounded-md bg-subtle px-4 py-3 text-sm">
+          <p className="font-semibold">Intake suggestion</p>
+          <p>
+            {names.get(complaint.intake_suggestion.category_id ?? 0) ?? "Category needs review"}
+            {complaint.intake_suggestion.department_name && ` · ${complaint.intake_suggestion.department_name}`}
+            { ` · ${complaint.intake_suggestion.priority} priority`}
+          </p>
+          {complaint.intake_suggestion.emergency && <p>Possible emergency</p>}
+          {complaint.intake_suggestion.sensitive && <p>Potentially sensitive</p>}
+        </div>
+      )}
+      {complaint.routing_reason && (
+        <p className="rounded-md bg-subtle px-4 py-3 text-sm">
+          <strong>Returned by Management.</strong> {complaint.routing_reason}
+        </p>
+      )}
       <FormAlert message={errors.form} />
       <fieldset className="flex gap-4">
         <legend className="sr-only">Decision</legend>

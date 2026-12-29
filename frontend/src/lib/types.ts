@@ -62,7 +62,22 @@ export type Revision = {
 export type Priority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
 
 /** One row of v_complaint_overview (backend Overview). */
+export type IntakeSuggestion = {
+  title: string;
+  description: string;
+  category_id: number | null;
+  department_name: string | null;
+  priority: Priority;
+  confidence: number;
+  sensitive: boolean;
+  emergency: boolean;
+  clarification: string | null;
+  source: "local" | "gemini";
+};
+
 export type Overview = {
+  intake_suggestion?: IntakeSuggestion | null;
+  routing_reason?: string | null;
   complaint_id: number;
   public_ref: string;
   title: string;
@@ -313,6 +328,8 @@ export type FeedCard = {
   is_mine: boolean;
   upvote_count: number;
   has_upvoted: boolean;
+  has_downvoted: boolean;
+  downvote_count: number | null;
   is_trending: boolean;
   comment_count: number;
   image_id: number | null;

@@ -11,3 +11,6 @@ python-multipart==0.0.20
 # Re-encoding images without EXIF/GPS (FR-PRV-03); HEIC photos become JPEG.
 pillow==12.0.0
 pillow-heif==1.1.1
+# Local English and Bangla complaint transcription.
+faster-whisper==1.2.1
+numpy==2.6.0

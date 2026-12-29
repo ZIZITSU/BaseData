@@ -200,6 +200,8 @@ def file_complaint(
     location: Annotated[str | None, Form()] = None,
     files: Annotated[list[UploadFile] | None, File()] = None,
     voice: Annotated[UploadFile | None, File()] = None,
+    suggestion_id: Annotated[int | None, Form()] = None,
+    suggestion_applied: Annotated[bool, Form()] = False,
 ) -> Receipt:
     """UC-03: file a complaint with up to 5 files (one may be a voice
     message). Everything is saved together or not at all; the receipt is
@@ -217,6 +219,23 @@ def file_complaint(
 
     stored: list[StoredFile] = []
     try:
+        if suggestion_id is not None:
+            conn.execute(
+                "UPDATE intake_suggestion SET complaint_id = %s, outcome = CASE"
+                " WHEN NOT %s THEN 'IGNORED'"
+                " WHEN suggestion->>'title' = %s AND suggestion->>'description' = %s"
+                " AND (suggestion->>'category_id' IS NULL OR suggestion->>'category_id' = %s)"
+                " THEN 'APPLIED' ELSE 'EDITED' END"
+                " WHERE suggestion_id = %s AND user_id = app_user_id() AND complaint_id IS NULL",
+                (
+                    complaint_id,
+                    suggestion_applied,
+                    title.strip(),
+                    description.strip(),
+                    str(category_id),
+                    suggestion_id,
+                ),
+            )
         for upload in uploads:
             stored.append(store_upload(upload))
         if voice is not None:

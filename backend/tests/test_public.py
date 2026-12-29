@@ -3,6 +3,34 @@ db/tests/0019; these check each endpoint end to end."""
 
 from test_workflow import approve, file_complaint
 
+
+def test_vote_counts_are_private_and_votes_can_switch(sign_in, world):
+    complaint_id = file_complaint(sign_in, world, visibility="PUBLIC")
+    approve(sign_in, complaint_id)
+    card = f"/api/v1/public/complaints/{complaint_id}"
+    vote = f"{card}/vote"
+    owner = sign_in("student_a")
+    member = sign_in("manager_a")
+    admin = sign_in("admin_a")
+    outsider = sign_in("student_b")
+
+    assert owner.put(vote, json={"direction": -1}).status_code == 409
+    assert outsider.put(vote, json={"direction": -1}).status_code == 404
+    assert member.put(vote, json={"direction": 1}).status_code == 204
+    assert member.get(card).json()["upvote_count"] == 1
+    assert member.put(vote, json={"direction": -1}).status_code == 204
+    assert member.put(vote, json={"direction": -1}).status_code == 204
+    member_card = member.get(card).json()
+    assert member_card["upvote_count"] == 0
+    assert member_card["has_downvoted"] is True
+    assert member_card["downvote_count"] is None
+    assert member.get("/api/v1/public/complaints").json()["items"][0]["downvote_count"] is None
+    assert owner.get(card).json()["downvote_count"] == 1
+    assert admin.get(card).json()["downvote_count"] == 1
+    assert member.put(vote, json={"direction": 0}).status_code == 204
+    assert owner.get(card).json()["downvote_count"] == 0
+
+
 API = "/api/v1"
 
 

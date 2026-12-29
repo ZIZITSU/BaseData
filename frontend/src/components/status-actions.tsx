@@ -302,6 +302,34 @@ export function ReReviewButton({ complaint }: { complaint: Target }) {
   );
 }
 
+export function ReturnRoutingButton({ complaint }: { complaint: Target }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={`${secondaryButton} py-2 text-sm`} onClick={() => setOpen(true)}>
+        Return for routing
+      </button>
+      <Dialog open={open} title="Return to Complaint Authority" onClose={() => setOpen(false)}>
+        {open && (
+          <ReasonForm
+            path={`/complaints/${complaint.complaint_id}/return-routing`}
+            intro="The Authority will review the complaint and choose the correct department."
+            label="Why should this complaint be rerouted?"
+            required
+            submitLabel="Return complaint"
+            onCancel={() => setOpen(false)}
+            onDone={() => {
+              setOpen(false);
+              router.replace("/manage");
+            }}
+          />
+        )}
+      </Dialog>
+    </>
+  );
+}
+
 function ReasonForm({
   path,
   intro,
@@ -309,6 +337,7 @@ function ReasonForm({
   required,
   submitLabel,
   onDone,
+  onCancel = onDone,
 }: {
   path: string;
   intro: string;
@@ -316,6 +345,7 @@ function ReasonForm({
   required: boolean;
   submitLabel: string;
   onDone: () => void;
+  onCancel?: () => void;
 }) {
   const { errors, setErrors, pending, send } = useApiForm(onDone);
 
@@ -334,7 +364,7 @@ function ReasonForm({
         <textarea {...fieldAria("note", errors.note)} rows={3} maxLength={500} className={inputClass} />
       </Field>
       <div className="flex justify-end gap-3">
-        <button type="button" className={secondaryButton} onClick={onDone}>
+        <button type="button" className={secondaryButton} onClick={onCancel}>
           Cancel
         </button>
         <button type="submit" className={primaryButton} disabled={pending}>

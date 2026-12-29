@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AttachmentList } from "@/components/attachment-list";
-import { PriorityButton, ReReviewButton, ResolutionActions, UpdateStatusButton } from "@/components/status-actions";
+import { PriorityButton, ReReviewButton, ResolutionActions, ReturnRoutingButton, UpdateStatusButton } from "@/components/status-actions";
 import { Badge, SlaBadge, StatusPill } from "@/components/status-pill";
 import { Timeline } from "@/components/timeline";
 import { apiGet, getCurrentUser } from "@/lib/api";
@@ -168,6 +168,7 @@ async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["pa
       {user.role === "AUTHORITY" || user.role === "MANAGEMENT" ? (
         <div className="flex flex-wrap gap-3">
           {user.role === "MANAGEMENT" ? <UpdateStatusButton complaint={complaint} className={`${secondaryButton} py-2 text-sm`} /> : null}
+          {user.role === "MANAGEMENT" && complaint.status === "APPROVED" && <ReturnRoutingButton complaint={complaint} />}
           <PriorityButton
             complaint={complaint}
             current={complaint.priority}
