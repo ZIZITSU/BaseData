@@ -138,6 +138,7 @@ export type Message = {
 };
 
 export type ComplaintDetail = Overview & {
+  intake_suggestion?: (IntakeSuggestion & { category_name: string | null }) | null;
   receipt_hash: string;
   resolution_summary: string | null;
   resolved_at: string | null;

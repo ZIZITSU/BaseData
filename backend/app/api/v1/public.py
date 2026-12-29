@@ -29,6 +29,7 @@ FEED_FILTER = (
     FEED_SELECT + " WHERE (%(category)s::bigint IS NULL OR category_id = %(category)s)"
     " AND (%(status)s::text IS NULL OR display_status = %(status)s)"
     " AND (%(exact_title)s::text IS NULL OR lower(btrim(title)) = lower(%(exact_title)s))"
+    " AND (%(title_match)s::text IS NULL OR strpos(lower(title), lower(%(title_match)s)) > 0)"
     " AND (%(search)s::text IS NULL OR title ILIKE %(search)s OR description ILIKE %(search)s"
     "      OR public_ref ILIKE %(search)s)"
 )
@@ -147,17 +148,22 @@ def feed(
     sort: Literal["hot", "newest", "upvotes"] = "newest",
     q: Annotated[str | None, Query(max_length=100)] = None,
     exact_title: Annotated[str | None, Query(max_length=100)] = None,
+    title_match: Annotated[str | None, Query(max_length=100)] = None,
     page: Annotated[int, Query(ge=1, le=500)] = 1,
 ) -> FeedPage:
     """FR-PUB-07: filter by category and status, search; hot, newest or most upvoted."""
     search = "%" + q.strip() + "%" if q and q.strip() else None
     rows = conn.execute(
-        FEED_QUERIES[sort],
+        FEED_FILTER + " ORDER BY (lower(btrim(title)) = lower(%(title_match)s)) DESC,"
+        " created_at DESC, complaint_id DESC LIMIT %(limit)s OFFSET %(offset)s"
+        if title_match and title_match.strip()
+        else FEED_QUERIES[sort],
         {
             "category": category_id,
             "status": display_status,
             "search": search,
             "exact_title": exact_title.strip() if exact_title else None,
+            "title_match": (title_match or "").strip() or None,
             "limit": PAGE_SIZE + 1,
             "offset": (page - 1) * PAGE_SIZE,
         },

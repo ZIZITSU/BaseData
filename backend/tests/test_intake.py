@@ -94,6 +94,10 @@ def test_intake_api_keeps_user_in_control(client, sign_in, world, owner, monkeyp
     )
     assert queued["title"] == "Changed title after reviewing"
     assert queued["intake_suggestion"]["title"] == "Wall socket sparking"
+    reviewer_detail = reviewer.get(f"{API}/complaints/{cid}").json()
+    assert reviewer_detail["intake_suggestion"]["title"] == "Wall socket sparking"
+    assert reviewer_detail["intake_suggestion"]["category_name"] == "Electrical"
+    assert student.get(f"{API}/complaints/{cid}").json()["intake_suggestion"] is None
     assert not sign_in("student_b").get(f"{API}/complaints/{cid}").is_success
 
 

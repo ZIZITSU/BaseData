@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AttachmentList } from "@/components/attachment-list";
+import { IntakePreview } from "@/components/intake-preview";
 import { PriorityButton, ReReviewButton, ResolutionActions, ReturnRoutingButton, UpdateStatusButton } from "@/components/status-actions";
 import { Badge, SlaBadge, StatusPill } from "@/components/status-pill";
 import { Timeline } from "@/components/timeline";
@@ -83,6 +84,9 @@ async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["pa
       {isComplainant && complaint.status === "DISCARDED" ? <ReReviewButton complaint={complaint} /> : null}
 
       <p className="whitespace-pre-line break-words">{complaint.description}</p>
+      {user.role === "AUTHORITY" && complaint.intake_suggestion && (
+        <IntakePreview suggestion={complaint.intake_suggestion} categoryName={complaint.intake_suggestion.category_name} />
+      )}
 
       {complaint.attachments.length > 0 ? (
         <section className="flex flex-col gap-2">

@@ -35,7 +35,7 @@ test("reports show an inline error for reversed dates and accept a corrected ran
   await from.fill("1900-01-02");
   await to.fill("1900-01-01");
   await admin.getByRole("button", { name: "Apply" }).click();
-  await expect(admin.getByRole("alert")).toContainText("The start date must not be after the end date.");
+  await expect(admin.locator("#reports-date-error")).toHaveText("The start date must not be after the end date.");
   await expect(from).toHaveAttribute("aria-describedby", "reports-date-error");
   await expect(to).toHaveValue("1900-01-01");
 

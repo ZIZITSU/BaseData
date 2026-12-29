@@ -185,6 +185,7 @@ function ReportTables({ reports, departmentOnly }: { reports: Reports; departmen
           <h2 id="hotspots" className="text-lg font-semibold text-ink">
             Top 10 hotspots
           </h2>
+          <p className="text-sm text-muted">Ranks 1–10, including ties.</p>
           {reports.hotspots.length === 0 ? (
             <p className="rounded-md bg-subtle px-4 py-3">No complaints with a location in this period.</p>
           ) : (

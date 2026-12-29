@@ -34,7 +34,7 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
   const formRef = useRef<HTMLFormElement>(null);
   const voiceRequest = useRef<AbortController | null>(null);
   const [matches, setMatches] = useState<FeedCard[]>([]);
-  const [continuedTitle, setContinuedTitle] = useState("");
+  const continuedTitle = useRef("");
   const [voting, setVoting] = useState<number | null>(null);
   const [voteMessage, setVoteMessage] = useState("");
   const [suggestion, setSuggestion] = useState<(IntakeSuggestion & { suggestion_id: number }) | null>(null);
@@ -60,12 +60,12 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
 
   async function checkMatches(title: string) {
     const query = title.trim();
-    if (query.length < 10 || query.toLowerCase() === continuedTitle) return [];
+    if (query.length < 5 || query.toLowerCase() === continuedTitle.current) return [];
     const result = await apiRead<{ items: FeedCard[] }>(
-      "/public/complaints?" + new URLSearchParams({ exact_title: query }),
+      "/public/complaints?" + new URLSearchParams({ title_match: query }),
     );
     const current = formRef.current && new FormData(formRef.current).get("title");
-    if (String(current ?? "").trim() !== query) return [];
+    if (String(current ?? "").trim() !== query || query.toLowerCase() === continuedTitle.current) return [];
     const found = result.ok ? result.data.items.slice(0, 3) : [];
     setMatches(found);
     return found;
@@ -199,7 +199,7 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
     const value = (name: string) => String(form.get(name) ?? "");
 
     setPending(true);
-    if (value("title").trim().toLowerCase() !== continuedTitle &&
+    if (value("title").trim().toLowerCase() !== continuedTitle.current &&
         (await checkMatches(value("title"))).length > 0) {
       setPending(false);
       return;
@@ -266,6 +266,7 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
       }}
       onChange={(event) => {
         if (event.target instanceof HTMLInputElement && event.target.name === "title") {
+          continuedTitle.current = "";
           setMatches([]);
           setVoteMessage("");
         }
@@ -312,7 +313,8 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
           ))}
           {voteMessage && <p role="status">{voteMessage}</p>}
           <button type="button" className={`${secondaryButton} self-start`} onClick={() => {
-            setContinuedTitle(matches[0].title.trim().toLowerCase());
+            const title = formRef.current && new FormData(formRef.current).get("title");
+            continuedTitle.current = String(title ?? "").trim().toLowerCase();
             setMatches([]);
           }}>Continue with a different issue</button>
         </section>

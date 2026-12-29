@@ -64,6 +64,21 @@ def test_members_browse_filter_and_search_the_feed(sign_in, world):
     assert reviewer.get(f"{API}/public/complaints/{private}").status_code == 404
 
 
+def test_partial_titles_rank_exact_matches_and_keep_private_posts_hidden(sign_in, world):
+    exact = public_complaint(sign_in, world, title="Leaking tap")
+    partial = public_complaint(sign_in, world, title="Leaking tap in the hall")
+    private = file_complaint(
+        sign_in, world, title="Leaking tap in a private room", visibility="PRIVATE"
+    )
+    approve(sign_in, private)
+    route = f"{API}/public/complaints"
+    reviewer = sign_in("reviewer_a")
+    found = reviewer.get(route, params={"title_match": " Leaking TAP "}).json()
+    assert [item["complaint_id"] for item in found["items"]] == [exact, partial]
+    literal = reviewer.get(route, params={"title_match": "leaking%tap"}).json()
+    assert literal["items"] == []
+
+
 def test_upvote_comment_report_and_moderate(sign_in, world):
     complaint_id = public_complaint(sign_in, world)
     manager = sign_in("manager_a")
