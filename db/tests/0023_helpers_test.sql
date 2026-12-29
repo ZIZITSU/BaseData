@@ -80,8 +80,8 @@ SELECT results_eq($$SELECT is_public_status(s) FROM unnest('{SUBMITTED,APPROVED,
 SELECT matches(next_public_ref(pg_temp.inst('TUA'))::text, '^TUA-[0-9]{4}-[0-9]{6}$', 'next_public_ref: the reference format');
 SELECT results_eq($$SELECT report_count(n, s) FROM (VALUES (3, true), (3, false), (0, true), (7, true)) t(n, s)$$,
   $$VALUES ('<5'), ('3'), ('0'), ('7')$$, 'report_count: small sensitive counts are "<5"');
-SELECT is(pg_temp.value_as('admin_a', 'SELECT count(*) FROM report_base(NULL, NULL)'), '1',
-  'report_base: the admin counts the institution''s complaints');
+SELECT is(pg_temp.value_as('admin_a', 'SELECT sum(complaints) FROM report_by_status(NULL, NULL)'), '1',
+  'report_base scopes the aggregate report to the admin''s institution');
 
 -- Locks that check who may act
 SELECT throws_ok(format('SELECT pg_temp.exec_as(%L, %L)', 'student_c',

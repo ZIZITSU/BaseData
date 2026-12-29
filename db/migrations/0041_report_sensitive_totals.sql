@@ -92,3 +92,5 @@ $$;
 
 -- Only the aggregate entry points may access the report source.
 REVOKE EXECUTE ON FUNCTION report_base(date, date) FROM clearissue_app;
+REVOKE EXECUTE ON FUNCTION report_by_status(date, date), report_status_summary(date, date),
+  report_backlog_ageing(), report_hotspots(date, date), report_monthly_volume(date, date) FROM PUBLIC;
