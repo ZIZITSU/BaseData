@@ -3,7 +3,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
 \ir fixtures.psql
 
-SELECT plan(37);
+SELECT plan(45);
 SET CONSTRAINTS ALL IMMEDIATE;
 
 INSERT INTO app_user (institution_id, username, full_name, email, role) VALUES
@@ -86,6 +86,20 @@ SELECT is(pg_temp.value_as('manager_a', format('SELECT is_trending::text FROM v_
   'true', 'at the threshold, the complaint is highlighted to staff');
 SELECT is(pg_temp.value_as('manager_a', format('SELECT count(*) FROM action_log WHERE complaint_id = %s AND action_type = %L', (SELECT pub FROM k), 'UPVOTED')),
   '2', 'upvotes are logged');
+
+-- Vote switching and private downvote totals.
+SELECT lives_ok(format('SELECT pg_temp.exec_as(%L, %L)', 'student_a2',
+  format('CALL set_complaint_vote(%s, -1)', (SELECT pub FROM k))), 'switch to downvote');
+SELECT is(pg_temp.card('student_a3', 'upvote_count', (SELECT pub FROM k)), '1',
+  'trg_update_upvote_count removes the switched upvote');
+SELECT is(pg_temp.card('student_a2', 'has_downvoted', (SELECT pub FROM k)), 'true', 'voter sees their own selection');
+SELECT is(pg_temp.card('student_a2', 'downvote_count', (SELECT pub FROM k)), NULL, 'member cannot see the count');
+SELECT is(pg_temp.card('student_a', 'downvote_count', (SELECT pub FROM k)), '1', 'owner can see the count');
+SELECT is(pg_temp.card('admin_a', 'downvote_count', (SELECT pub FROM k)), '1', 'institution admin can see the count');
+SELECT is(pg_temp.value_as('student_b', format('SELECT public_downvote_count(%s)', (SELECT pub FROM k))),
+  NULL, 'another institution cannot read the aggregate directly');
+SELECT pg_temp.exec_as('student_a2', format('CALL set_complaint_vote(%s, 0)', (SELECT pub FROM k)));
+SELECT is(pg_temp.card('student_a', 'downvote_count', (SELECT pub FROM k)), '0', 'clearing removes the downvote');
 
 -- Public comments (FR-PUB-05)
 CREATE TEMP TABLE m AS SELECT pg_temp.value_as('student_a2', format('SELECT add_public_comment(%s, %L)', (SELECT pub FROM k), '  Same in hall 3  '))::bigint AS id;

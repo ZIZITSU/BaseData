@@ -12,6 +12,7 @@ const ACTIONS: Record<string, string> = {
   APPROVED: "Approved and routed",
   DISCARDED: "Discarded",
   RE_REVIEW_REQUESTED: "Re-review requested",
+  ROUTING_RETURNED: "Returned for routing",
   ASSIGNED: "Worker assigned",
   UNASSIGNED: "Worker unassigned",
   STATUS_CHANGED: "Status changed",

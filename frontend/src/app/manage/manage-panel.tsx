@@ -93,59 +93,61 @@ export function ManagePanel({ dashboard }: { dashboard: ManageDashboard }) {
       {rows.length === 0 ? (
         <p className="rounded-md bg-subtle px-4 py-3">No complaints here.</p>
       ) : (
-        <table className="w-full text-left">
-          <thead className="border-b border-line text-sm text-muted">
-            <tr>
-              <th scope="col" className="py-2 font-medium">ID</th>
-              <th scope="col" className="py-2 font-medium">Title</th>
-              <th scope="col" className="py-2 font-medium">Category</th>
-              <th scope="col" className="py-2 font-medium">Priority</th>
-              <th scope="col" className="py-2 font-medium">Status</th>
-              <th scope="col" className="py-2 font-medium">Worker</th>
-              <th scope="col" className="py-2 font-medium">Filed</th>
-              <th scope="col" className="py-2 font-medium"><span className="sr-only">Actions</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((complaint) => (
-              <tr key={complaint.complaint_id} className="border-b border-line align-top">
-                <td className="py-2.5 font-mono text-sm whitespace-nowrap text-muted">{complaint.public_ref}</td>
-                <td className="max-w-72 py-2.5 break-words">
-                  <Link href={`/complaints/${complaint.complaint_id}`} className={textLink}>
-                    {complaint.title}
-                  </Link>
-                  {complaint.is_trending ? <> <Badge>Trending · {complaint.upvote_count}</Badge></> : null}
-                </td>
-                <td className="py-2.5">{complaint.category_name}</td>
-                <td className="py-2.5">{PRIORITY_LABELS[complaint.priority]}</td>
-                <td className="py-2.5">
-                  <span className="flex flex-wrap items-center gap-1.5">
-                    <StatusPill status={complaint.status} />
-                    <span className="text-sm text-muted">{STATUS_NAMES[complaint.status]}</span>
-                    <SlaBadge usedPct={complaint.sla_used_pct} dueAt={complaint.resolution_due_at ?? complaint.review_due_at} />
-                  </span>
-                </td>
-                <td className="py-2.5">
-                  {complaint.assignee_name ??
-                    (complaint.is_no_capacity && complaint.status === "APPROVED" ? <Badge>No capacity</Badge> : "—")}
-                </td>
-                <td className="py-2.5 text-sm whitespace-nowrap">{formatDateTime(complaint.created_at)}</td>
-                <td className="py-2.5 text-right whitespace-nowrap">
-                  <span className="inline-flex gap-2">
-                    {ASSIGNABLE.includes(complaint.status) ? (
-                      <button type="button" className={`${primaryButton} py-1.5 text-sm`} onClick={() => setAssigning(complaint)}>
-                        {complaint.assignee_id ? "Reassign" : "Assign"}{" "}
-                        <span className="sr-only">{complaint.public_ref}</span>
-                      </button>
-                    ) : null}
-                    <UpdateStatusButton complaint={complaint} />
-                    <PriorityButton complaint={complaint} current={complaint.priority} canLower />
-                  </span>
-                </td>
+        <div role="region" aria-label="Management complaints table" tabIndex={0} className="relative w-full min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:outline-brand">
+          <table className="w-full min-w-[60rem] text-left [&_th]:pr-3 [&_td]:pr-3">
+            <thead className="border-b border-line text-sm text-muted">
+              <tr>
+                <th scope="col" className="py-2 font-medium">ID</th>
+                <th scope="col" className="py-2 font-medium">Title</th>
+                <th scope="col" className="py-2 font-medium">Category</th>
+                <th scope="col" className="py-2 font-medium">Priority</th>
+                <th scope="col" className="py-2 font-medium">Status</th>
+                <th scope="col" className="py-2 font-medium">Worker</th>
+                <th scope="col" className="py-2 font-medium">Filed</th>
+                <th scope="col" className="py-2 font-medium"><span className="sr-only">Actions</span></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((complaint) => (
+                <tr key={complaint.complaint_id} className="border-b border-line align-top">
+                  <td className="py-2.5 font-mono text-sm whitespace-nowrap text-muted">{complaint.public_ref}</td>
+                  <td className="max-w-72 py-2.5 break-words">
+                    <Link href={`/complaints/${complaint.complaint_id}`} className={textLink}>
+                      {complaint.title}
+                    </Link>
+                    {complaint.is_trending ? <> <Badge>Trending · {complaint.upvote_count}</Badge></> : null}
+                  </td>
+                  <td className="py-2.5">{complaint.category_name}</td>
+                  <td className="py-2.5">{PRIORITY_LABELS[complaint.priority]}</td>
+                  <td className="py-2.5">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <StatusPill status={complaint.status} />
+                      <span className="text-sm text-muted">{STATUS_NAMES[complaint.status]}</span>
+                      <SlaBadge usedPct={complaint.sla_used_pct} dueAt={complaint.resolution_due_at ?? complaint.review_due_at} />
+                    </span>
+                  </td>
+                  <td className="py-2.5">
+                    {complaint.assignee_name ??
+                      (complaint.is_no_capacity && complaint.status === "APPROVED" ? <Badge>No capacity</Badge> : "—")}
+                  </td>
+                  <td className="py-2.5 text-sm whitespace-nowrap">{formatDateTime(complaint.created_at)}</td>
+                  <td className="py-2.5 text-right whitespace-nowrap">
+                    <span className="inline-flex gap-2">
+                      {ASSIGNABLE.includes(complaint.status) ? (
+                        <button type="button" className={`${primaryButton} py-1.5 text-sm`} onClick={() => setAssigning(complaint)}>
+                          {complaint.assignee_id ? "Reassign" : "Assign"}{" "}
+                          <span className="sr-only">{complaint.public_ref}</span>
+                        </button>
+                      ) : null}
+                      <UpdateStatusButton complaint={complaint} />
+                      <PriorityButton complaint={complaint} current={complaint.priority} canLower />
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <Dialog

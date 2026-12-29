@@ -11,6 +11,7 @@ from app.api.v1 import (
     complaints,
     emergency,
     health,
+    intake,
     lifecycle,
     manage,
     notifications,
@@ -23,6 +24,7 @@ from app.api.v1 import (
 
 router = APIRouter()
 router.include_router(health.router)
+router.include_router(intake.router)
 router.include_router(auth.router)
 router.include_router(categories.router)
 router.include_router(complaints.router)

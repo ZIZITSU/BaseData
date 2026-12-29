@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { Dialog } from "@/components/dialog";
 import { Field, fieldAria } from "@/components/field";
 import { FormAlert } from "@/components/form-alert";
+import { IntakePreview } from "@/components/intake-preview";
 import { Badge, SlaBadge } from "@/components/status-pill";
 import { apiSend } from "@/lib/client-api";
 import { formatDateTime } from "@/lib/format";
@@ -83,72 +84,74 @@ export function ReviewPanel({
           {tab === "waiting" ? "Nothing is waiting for review." : "You have no claimed complaints."}
         </p>
       ) : (
-        <table className="w-full text-left">
-          <thead className="border-b border-line text-sm text-muted">
-            <tr>
-              <th scope="col" className="py-2 font-medium">ID</th>
-              <th scope="col" className="py-2 font-medium">Title</th>
-              <th scope="col" className="py-2 font-medium">Category</th>
-              <th scope="col" className="py-2 font-medium">Visibility</th>
-              <th scope="col" className="py-2 font-medium">Filed</th>
-              <th scope="col" className="py-2 font-medium">Review</th>
-              <th scope="col" className="py-2 font-medium"><span className="sr-only">Actions</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((complaint) => {
-              const isMine = complaint.claimed_by_id === userId;
-              return (
-                <tr key={complaint.complaint_id} className="border-b border-line align-top">
-                  <td className="py-2.5 font-mono text-sm whitespace-nowrap text-muted">{complaint.public_ref}</td>
-                  <td className="max-w-80 py-2.5 break-words">
-                    <Link href={`/complaints/${complaint.complaint_id}`} className={textLink}>
-                      {complaint.title}
-                    </Link>
-                    {complaint.is_trending ? <> <Badge>Trending · {complaint.upvote_count}</Badge></> : null}
-                  </td>
-                  <td className="py-2.5">
-                    {complaint.category_name} {complaint.is_sensitive ? <Badge>Sensitive</Badge> : null}
-                  </td>
-                  <td className="py-2.5">
-                    {complaint.visibility === "PRIVATE" ? "Private" : "Public"}
-                    {complaint.is_anonymous ? " · Anonymous" : ""}
-                  </td>
-                  <td className="py-2.5 text-sm whitespace-nowrap">{formatDateTime(complaint.created_at)}</td>
-                  <td className="py-2.5 text-sm">
-                    {complaint.status === "SUBMITTED"
-                      ? "Waiting"
-                      : isMine
-                        ? `Yours until ${formatDateTime(complaint.claim_expires_at!)}`
-                        : `${complaint.claimed_by_name} is reviewing`}
-                    <br />
-                    <SlaBadge usedPct={complaint.sla_used_pct} dueAt={complaint.review_due_at} />
-                  </td>
-                  <td className="py-2.5 text-right whitespace-nowrap">
-                    {complaint.status === "SUBMITTED" ? (
-                      <button type="button" className={`${primaryButton} py-1.5 text-sm`} onClick={() => claim(complaint)}>
-                        Claim <span className="sr-only">{complaint.public_ref}</span>
-                      </button>
-                    ) : isMine ? (
-                      <span className="inline-flex gap-2">
-                        <button type="button" className={`${primaryButton} py-1.5 text-sm`} onClick={() => setReviewing(complaint)}>
-                          Review <span className="sr-only">{complaint.public_ref}</span>
+        <div role="region" aria-label="Review queue table" tabIndex={0} className="relative w-full min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:outline-brand">
+          <table className="w-full min-w-[54rem] text-left [&_th]:pr-3 [&_td]:pr-3">
+            <thead className="border-b border-line text-sm text-muted">
+              <tr>
+                <th scope="col" className="py-2 font-medium">ID</th>
+                <th scope="col" className="py-2 font-medium">Title</th>
+                <th scope="col" className="py-2 font-medium">Category</th>
+                <th scope="col" className="py-2 font-medium">Visibility</th>
+                <th scope="col" className="py-2 font-medium">Filed</th>
+                <th scope="col" className="py-2 font-medium">Review</th>
+                <th scope="col" className="py-2 font-medium"><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((complaint) => {
+                const isMine = complaint.claimed_by_id === userId;
+                return (
+                  <tr key={complaint.complaint_id} className="border-b border-line align-top">
+                    <td className="py-2.5 font-mono text-sm whitespace-nowrap text-muted">{complaint.public_ref}</td>
+                    <td className="max-w-80 py-2.5 break-words">
+                      <Link href={`/complaints/${complaint.complaint_id}`} className={textLink}>
+                        {complaint.title}
+                      </Link>
+                      {complaint.is_trending ? <> <Badge>Trending · {complaint.upvote_count}</Badge></> : null}
+                    </td>
+                    <td className="py-2.5">
+                      {complaint.category_name} {complaint.is_sensitive ? <Badge>Sensitive</Badge> : null}
+                    </td>
+                    <td className="py-2.5">
+                      {complaint.visibility === "PRIVATE" ? "Private" : "Public"}
+                      {complaint.is_anonymous ? " · Anonymous" : ""}
+                    </td>
+                    <td className="py-2.5 text-sm whitespace-nowrap">{formatDateTime(complaint.created_at)}</td>
+                    <td className="py-2.5 text-sm">
+                      {complaint.status === "SUBMITTED"
+                        ? "Waiting"
+                        : isMine
+                          ? `Yours until ${formatDateTime(complaint.claim_expires_at!)}`
+                          : `${complaint.claimed_by_name} is reviewing`}
+                      <br />
+                      <SlaBadge usedPct={complaint.sla_used_pct} dueAt={complaint.review_due_at} />
+                    </td>
+                    <td className="py-2.5 text-right whitespace-nowrap">
+                      {complaint.status === "SUBMITTED" ? (
+                        <button type="button" className={`${primaryButton} py-1.5 text-sm`} onClick={() => claim(complaint)}>
+                          Claim <span className="sr-only">{complaint.public_ref}</span>
                         </button>
-                        <button
-                          type="button"
-                          className={`${secondaryButton} py-1.5 text-sm`}
-                          onClick={() => act(`/review/${complaint.complaint_id}/release`)}
-                        >
-                          Release <span className="sr-only">{complaint.public_ref}</span>
-                        </button>
-                      </span>
-                    ) : null}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                      ) : isMine ? (
+                        <span className="inline-flex gap-2">
+                          <button type="button" className={`${primaryButton} py-1.5 text-sm`} onClick={() => setReviewing(complaint)}>
+                            Review <span className="sr-only">{complaint.public_ref}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className={`${secondaryButton} py-1.5 text-sm`}
+                            onClick={() => act(`/review/${complaint.complaint_id}/release`)}
+                          >
+                            Release <span className="sr-only">{complaint.public_ref}</span>
+                          </button>
+                        </span>
+                      ) : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
       <Dialog
         open={reviewing !== null}
@@ -215,6 +218,17 @@ function ReviewForm({
           {complaint.location ? ` · ${complaint.location}` : ""}
         </p>
       </div>
+      {complaint.intake_suggestion && (
+        <IntakePreview
+          suggestion={complaint.intake_suggestion}
+          categoryName={names.get(complaint.intake_suggestion.category_id ?? 0)}
+        />
+      )}
+      {complaint.routing_reason && (
+        <p className="rounded-md bg-subtle px-4 py-3 text-sm">
+          <strong>Returned by Management.</strong> {complaint.routing_reason}
+        </p>
+      )}
       <FormAlert message={errors.form} />
       <fieldset className="flex gap-4">
         <legend className="sr-only">Decision</legend>

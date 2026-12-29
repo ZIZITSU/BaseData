@@ -31,6 +31,12 @@ function one(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value) ?? "";
 }
 
+function validDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return false;
+  const date = new Date(value);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 async function ReportsContent({ searchParams }: { searchParams: PageProps<"/reports">["searchParams"] }) {
   const user = await getCurrentUser();
   if (user.role !== "MANAGEMENT" && user.role !== "INSTITUTION_ADMIN") {
@@ -39,11 +45,15 @@ async function ReportsContent({ searchParams }: { searchParams: PageProps<"/repo
   const params = await searchParams;
   const from = one(params.from);
   const to = one(params.to);
+  const dateError = (from && !validDate(from)) || (to && !validDate(to))
+    ? "Enter valid dates."
+    : from && to && from > to
+      ? "The start date must not be after the end date."
+      : null;
   const query = new URLSearchParams();
   if (from) query.set("from", from);
   if (to) query.set("to", to);
-  const reports = await apiGet<Reports>(`/reports${query.size ? `?${query}` : ""}`);
-  const largest = Math.max(1, ...reports.by_status.map((row) => row.complaints));
+  const reports = dateError ? null : await apiGet<Reports>(`/reports${query.size ? `?${query}` : ""}`);
   const home = user.role === "MANAGEMENT" ? "/manage" : "/admin";
 
   return (
@@ -52,11 +62,13 @@ async function ReportsContent({ searchParams }: { searchParams: PageProps<"/repo
         <form method="get" className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium text-ink">Filed from</span>
-            <input type="date" name="from" defaultValue={from} className={inputClass} />
+            <input type="date" name="from" defaultValue={from} className={inputClass}
+              aria-invalid={dateError ? true : undefined} aria-describedby={dateError ? "reports-date-error" : undefined} />
           </label>
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium text-ink">to</span>
-            <input type="date" name="to" defaultValue={to} className={inputClass} />
+            <input type="date" name="to" defaultValue={to} className={inputClass}
+              aria-invalid={dateError ? true : undefined} aria-describedby={dateError ? "reports-date-error" : undefined} />
           </label>
           <button type="submit" className={secondaryButton}>
             Apply
@@ -66,14 +78,26 @@ async function ReportsContent({ searchParams }: { searchParams: PageProps<"/repo
               All time
             </Link>
           ) : null}
+          {dateError && (
+            <p id="reports-date-error" role="alert" className="w-full text-sm text-danger">{dateError}</p>
+          )}
         </form>
         <Link href={home} className={textLink}>
           Back to the console
         </Link>
       </div>
+      {reports && <ReportTables reports={reports} departmentOnly={user.role === "MANAGEMENT"} />}
+    </>
+  );
+}
+
+function ReportTables({ reports, departmentOnly }: { reports: Reports; departmentOnly: boolean }) {
+  const largest = Math.max(1, ...reports.by_status.map((row) => row.complaints));
+  return (
+    <>
       <p className="text-sm text-muted">
-        {user.role === "MANAGEMENT" ? "Complaints routed to your department." : "All complaints of the institution."}{" "}
-        Counts below 5 in sensitive categories are shown as &ldquo;&lt;5&rdquo;.
+        {departmentOnly ? "Complaints routed to your department." : "Complaints filed with your institution."}{" "}
+        Exact totals exclude sensitive complaints. Sensitive category rows show only a count range.
       </p>
 
       <section aria-labelledby="by-status" className="flex flex-col gap-3">
@@ -161,6 +185,7 @@ async function ReportsContent({ searchParams }: { searchParams: PageProps<"/repo
           <h2 id="hotspots" className="text-lg font-semibold text-ink">
             Top 10 hotspots
           </h2>
+          <p className="text-sm text-muted">Ranks 1–10, including ties.</p>
           {reports.hotspots.length === 0 ? (
             <p className="rounded-md bg-subtle px-4 py-3">No complaints with a location in this period.</p>
           ) : (

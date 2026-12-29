@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useId, useState, useTransition, type FormEvent } from "react";
 
 import { Dialog } from "@/components/dialog";
 import { Field, fieldAria } from "@/components/field";
@@ -10,57 +10,81 @@ import { apiSend } from "@/lib/client-api";
 import type { FeedCard } from "@/lib/types";
 import { actionButton, inputClass, primaryButton, secondaryButton } from "@/lib/ui";
 
-/** FR-PUB-04: "me too", once, not on your own complaint. There is no
- * downvote: an upvote says "this affects me too". */
-export function UpvoteButton({ complaint }: { complaint: FeedCard }) {
+/** Public upvotes and a downvote count restricted by the feed API. */
+export function FeedVoteButtons({ complaint }: { complaint: FeedCard }) {
   const router = useRouter();
-  const [voted, setVoted] = useState(complaint.has_upvoted);
-  const [count, setCount] = useState(complaint.upvote_count);
+  const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [popped, setPopped] = useState(false);
-  const disabled = voted || complaint.is_mine;
+  const downvoteHintId = useId();
+  const downvotes = complaint.downvote_count;
+  const current = complaint.has_upvoted ? 1 : complaint.has_downvoted ? -1 : 0;
 
-  async function upvote() {
-    setVoted(true);
-    setPopped(true);
-    setCount(count + 1);
-    const result = await apiSend(`/public/complaints/${complaint.complaint_id}/upvote`);
-    if (!result.ok) {
-      setVoted(false);
-      setCount(count);
-      setError(result.error.detail);
-    } else router.refresh();
+  function vote(direction: -1 | 1) {
+    setError(null);
+    startTransition(async () => {
+      const result = await apiSend(
+        `/public/complaints/${complaint.complaint_id}/vote`,
+        { direction: current === direction ? 0 : direction },
+        "PUT",
+      );
+      if (!result.ok) {
+        setError(result.error.detail);
+        return;
+      }
+      router.refresh();
+    });
+  }
+
+  function arrow(direction: -1 | 1, label: string) {
+    return (
+      <button
+        type="button"
+        onClick={() => vote(direction)}
+        disabled={pending || complaint.is_mine}
+        aria-label={label}
+        aria-describedby={direction === -1 && downvotes != null ? downvoteHintId : undefined}
+        aria-pressed={current === direction}
+        title={direction === 1 ? (complaint.is_mine ? "You cannot vote on your own complaint" : label) : undefined}
+        className="group flex size-8 items-center justify-center rounded-md text-muted hover:bg-upvote/10 hover:text-upvote focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default aria-pressed:text-upvote"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className={`size-5 fill-none stroke-current stroke-2 group-aria-pressed:fill-current ${direction === -1 ? "rotate-180" : ""}`}
+        >
+          <path d="M12 4l8 9h-5v7H9v-7H4z" strokeLinejoin="round" />
+        </svg>
+      </button>
+    );
   }
 
   return (
     <div className="relative z-[1] flex flex-col items-center gap-0.5">
-      <button
-        type="button"
-        onClick={upvote}
-        disabled={disabled}
-        aria-pressed={voted}
-        title={complaint.is_mine ? "You cannot upvote your own complaint" : voted ? "You upvoted this" : "Me too"}
-        className="group flex size-8 items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-upvote/10 hover:text-upvote focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default disabled:hover:bg-transparent aria-pressed:text-upvote"
-      >
-        {/* The arrow pops once when it is pressed, not when the page loads. */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          className={`size-5 fill-none stroke-current stroke-2 group-aria-pressed:fill-current ${popped ? "motion-safe:animate-pop" : ""}`}
-        >
-          <path d="M12 4l8 9h-5v7H9v-7H4z" strokeLinejoin="round" />
-        </svg>
-        <span className="sr-only">Me too</span>
-      </button>
-      <span className={`text-xs font-semibold tabular-nums transition-colors ${voted ? "text-upvote-fg" : "text-ink"}`}>
-        {count}
-        <span className="sr-only"> {count === 1 ? "upvote" : "upvotes"}</span>
+      {arrow(1, "Upvote")}
+      <span className="text-xs font-semibold tabular-nums text-ink">
+        {complaint.upvote_count}
+        <span className="sr-only"> upvotes</span>
       </span>
-      {error ? (
-        <span role="alert" className="max-w-10 text-center text-[0.65rem] leading-tight text-danger sm:max-w-12">
+      <div
+        className="group/downvote relative rounded-md focus-visible:outline-2 focus-visible:outline-brand"
+        tabIndex={complaint.is_mine ? 0 : undefined}
+        aria-label={complaint.is_mine ? "Downvote total" : undefined}
+        aria-describedby={complaint.is_mine ? downvoteHintId : undefined}
+      >
+        {arrow(-1, "Downvote")}
+        <span
+          id={downvoteHintId}
+          role="tooltip"
+          className="pointer-events-none invisible absolute left-full top-1/2 z-10 ml-1 -translate-y-1/2 whitespace-nowrap rounded bg-ink px-2 py-1 text-xs text-canvas group-hover/downvote:visible group-focus-within/downvote:visible"
+        >
+          {downvotes == null ? "Downvote" : `${downvotes} ${downvotes === 1 ? "downvote" : "downvotes"}`}
+        </span>
+      </div>
+      {error && (
+        <span role="alert" className="max-w-16 text-center text-[0.65rem] leading-tight text-danger">
           {error}
         </span>
-      ) : null}
+      )}
     </div>
   );
 }

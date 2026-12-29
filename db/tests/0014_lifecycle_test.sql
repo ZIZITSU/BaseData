@@ -4,7 +4,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
 \ir fixtures.psql
 
-SELECT plan(53);
+SELECT plan(57);
 
 INSERT INTO app_user (institution_id, username, full_name, email, role) VALUES
   (pg_temp.inst('TUA'), 'reviewer_a2', 'Reviewer Second', 'reviewer_a2@tua.edu', 'AUTHORITY');
@@ -40,7 +40,7 @@ SELECT ok(NOT can_transition('CLOSED', 'APPROVED'), 'CLOSED is final');
 SELECT ok(NOT can_transition('WITHDRAWN', 'SUBMITTED'), 'WITHDRAWN is final');
 SELECT is((SELECT count(*)::int FROM unnest(enum_range(NULL::complaint_status)) f,
                                     unnest(enum_range(NULL::complaint_status)) t WHERE can_transition(f, t)),
-  16, 'exactly the 16 moves of the state table are allowed');
+  17, 'exactly the 17 moves of the state table are allowed');
 SELECT throws_ok($$UPDATE complaint SET status = 'RESOLVED', resolved_at = now() WHERE public_ref = 'TUA-2026-000001'$$,
   '55000', 'A complaint cannot move from SUBMITTED to RESOLVED', 'the guard blocks a move not in the table, even for the owner');
 SELECT throws_ok(format('SELECT pg_temp.exec_as(%L, %L)', 'manager_a',
@@ -53,6 +53,16 @@ SELECT throws_ok(format('UPDATE complaint SET title = %L WHERE complaint_id = %s
   '55000', 'A closed complaint is read-only', 'a CLOSED complaint is read-only');
 SELECT lives_ok(format('UPDATE complaint SET upvote_count = 3 WHERE complaint_id = %s', (SELECT id FROM closed)),
   'its public-feed counters can still change');
+
+CREATE TEMP TABLE returned AS SELECT pg_temp.routed('TUA-2026-000102', 'APPROVED') AS id;
+SELECT throws_ok(pg_temp.as_user('reviewer_a', 'CALL return_misrouted_complaint(%s, %L)',
+  (SELECT id FROM returned)::text, 'Wrong department'), '42501', NULL, 'only Management returns complaints');
+SELECT lives_ok(pg_temp.as_user('manager_a', 'CALL return_misrouted_complaint(%s, %L)',
+  (SELECT id FROM returned)::text, 'Wrong department'), 'Management returns an approved complaint');
+SELECT results_eq(format('SELECT status::text, department_id IS NULL, review_due_at IS NOT NULL FROM complaint WHERE complaint_id = %s',
+  (SELECT id FROM returned)), $$VALUES ('SUBMITTED', true, true)$$, 'routing is cleared and a review is due');
+SELECT is((SELECT details->>'reason' FROM action_log WHERE complaint_id = (SELECT id FROM returned)
+  AND action_type = 'ROUTING_RETURNED'), 'Wrong department', 'return reason is recorded');
 
 
 -- resolve_complaint (FR-RES-01)

@@ -22,11 +22,14 @@ PAGE_SIZE = 20
 FEED_SELECT = (
     "SELECT complaint_id, public_ref, title, description, location, display_status, category_id,"
     " category_name, department_name, is_anonymous, author_name, is_mine, upvote_count,"
-    " has_upvoted, is_trending, comment_count, image_id, created_at FROM v_public_feed"
+    " has_upvoted, has_downvoted, downvote_count, is_trending, comment_count, image_id, created_at"
+    " FROM v_public_feed"
 )
 FEED_FILTER = (
     FEED_SELECT + " WHERE (%(category)s::bigint IS NULL OR category_id = %(category)s)"
     " AND (%(status)s::text IS NULL OR display_status = %(status)s)"
+    " AND (%(exact_title)s::text IS NULL OR lower(btrim(title)) = lower(%(exact_title)s))"
+    " AND (%(title_match)s::text IS NULL OR strpos(lower(title), lower(%(title_match)s)) > 0)"
     " AND (%(search)s::text IS NULL OR title ILIKE %(search)s OR description ILIKE %(search)s"
     "      OR public_ref ILIKE %(search)s)"
 )
@@ -61,6 +64,8 @@ class FeedCard(BaseModel):
     is_mine: bool
     upvote_count: int
     has_upvoted: bool
+    has_downvoted: bool
+    downvote_count: int | None
     is_trending: bool
     comment_count: int
     image_id: int | None
@@ -101,6 +106,10 @@ class CommentIn(BaseModel):
     parent_comment_id: int | None = None
 
 
+class VoteIn(BaseModel):
+    direction: Literal[-1, 0, 1]
+
+
 class ReportIn(BaseModel):
     comment_id: int | None = None
     reason: str = Field(max_length=1000)
@@ -138,16 +147,23 @@ def feed(
     ] = None,
     sort: Literal["hot", "newest", "upvotes"] = "newest",
     q: Annotated[str | None, Query(max_length=100)] = None,
+    exact_title: Annotated[str | None, Query(max_length=100)] = None,
+    title_match: Annotated[str | None, Query(max_length=100)] = None,
     page: Annotated[int, Query(ge=1, le=500)] = 1,
 ) -> FeedPage:
     """FR-PUB-07: filter by category and status, search; hot, newest or most upvoted."""
     search = "%" + q.strip() + "%" if q and q.strip() else None
     rows = conn.execute(
-        FEED_QUERIES[sort],
+        FEED_FILTER + " ORDER BY (lower(btrim(title)) = lower(%(title_match)s)) DESC,"
+        " created_at DESC, complaint_id DESC LIMIT %(limit)s OFFSET %(offset)s"
+        if title_match and title_match.strip()
+        else FEED_QUERIES[sort],
         {
             "category": category_id,
             "status": display_status,
             "search": search,
+            "exact_title": exact_title.strip() if exact_title else None,
+            "title_match": (title_match or "").strip() or None,
             "limit": PAGE_SIZE + 1,
             "offset": (page - 1) * PAGE_SIZE,
         },
@@ -194,6 +210,11 @@ def feed_image(complaint_id: int, _: User, conn: Conn) -> FileResponse:
 def upvote(complaint_id: int, _: User, conn: Conn) -> None:
     """FR-PUB-04: "me too", once, not on your own complaint."""
     conn.execute("CALL upvote_complaint(%s)", (complaint_id,))
+
+
+@router.put("/public/complaints/{complaint_id}/vote", status_code=status.HTTP_204_NO_CONTENT)
+def set_vote(complaint_id: int, body: VoteIn, _: User, conn: Conn) -> None:
+    conn.execute("CALL set_complaint_vote(%s, %s::integer)", (complaint_id, body.direction))
 
 
 @router.post("/public/complaints/{complaint_id}/comments", status_code=status.HTTP_201_CREATED)

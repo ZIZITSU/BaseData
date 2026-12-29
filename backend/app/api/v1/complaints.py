@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse
 from psycopg import Connection
 from pydantic import BaseModel
 
+from app.ai_intake import Suggestion
 from app.config import get_settings
 from app.db import Conn
 from app.email import send_email
@@ -133,7 +134,12 @@ class Message(BaseModel):
     attachments: list[Attachment]
 
 
+class ReviewSuggestion(Suggestion):
+    category_name: str | None = None
+
+
 class ComplaintDetail(Overview):
+    intake_suggestion: ReviewSuggestion | None = None
     receipt_hash: str
     resolution_summary: str | None
     resolved_at: datetime | None
@@ -200,6 +206,8 @@ def file_complaint(
     location: Annotated[str | None, Form()] = None,
     files: Annotated[list[UploadFile] | None, File()] = None,
     voice: Annotated[UploadFile | None, File()] = None,
+    suggestion_id: Annotated[int | None, Form()] = None,
+    suggestion_applied: Annotated[bool, Form()] = False,
 ) -> Receipt:
     """UC-03: file a complaint with up to 5 files (one may be a voice
     message). Everything is saved together or not at all; the receipt is
@@ -217,6 +225,23 @@ def file_complaint(
 
     stored: list[StoredFile] = []
     try:
+        if suggestion_id is not None:
+            conn.execute(
+                "UPDATE intake_suggestion SET complaint_id = %s, outcome = CASE"
+                " WHEN NOT %s THEN 'IGNORED'"
+                " WHEN suggestion->>'title' = %s AND suggestion->>'description' = %s"
+                " AND (suggestion->>'category_id' IS NULL OR suggestion->>'category_id' = %s)"
+                " THEN 'APPLIED' ELSE 'EDITED' END"
+                " WHERE suggestion_id = %s AND user_id = app_user_id() AND complaint_id IS NULL",
+                (
+                    complaint_id,
+                    suggestion_applied,
+                    title.strip(),
+                    description.strip(),
+                    str(category_id),
+                    suggestion_id,
+                ),
+            )
         for upload in uploads:
             stored.append(store_upload(upload))
         if voice is not None:
@@ -285,11 +310,22 @@ ATTACHMENT_COLUMNS = (
 
 
 @router.get("/{complaint_id}")
-def get_complaint(complaint_id: int, _: User, conn: Conn) -> ComplaintDetail:
+def get_complaint(complaint_id: int, user: User, conn: Conn) -> ComplaintDetail:
     """Everything about one complaint for anyone who may work on it: the
     complainant, the Complaint Authority, the department's Management and
     the assigned worker. Revisions stay visible (FR-SUB-09)."""
     complaint = overview(conn, complaint_id)
+    if user.role == "AUTHORITY":
+        saved = conn.execute(
+            "SELECT s.suggestion, cat.name AS category_name FROM intake_suggestion s"
+            " LEFT JOIN category cat ON cat.category_id = (s.suggestion->>'category_id')::bigint"
+            " WHERE s.complaint_id = %s ORDER BY s.suggestion_id DESC LIMIT 1",
+            (complaint_id,),
+        ).fetchone()
+        if saved:
+            complaint["intake_suggestion"] = saved["suggestion"] | {
+                "category_name": saved["category_name"]
+            }
     complaint |= conn.execute(
         "SELECT receipt_hash, resolution_summary, resolved_at, closed_at, reopen_count"
         " FROM complaint WHERE complaint_id = %s",

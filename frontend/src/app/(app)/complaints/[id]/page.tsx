@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AttachmentList } from "@/components/attachment-list";
-import { PriorityButton, ReReviewButton, ResolutionActions, UpdateStatusButton } from "@/components/status-actions";
+import { IntakePreview } from "@/components/intake-preview";
+import { PriorityButton, ReReviewButton, ResolutionActions, ReturnRoutingButton, UpdateStatusButton } from "@/components/status-actions";
 import { Badge, SlaBadge, StatusPill } from "@/components/status-pill";
 import { Timeline } from "@/components/timeline";
 import { apiGet, getCurrentUser } from "@/lib/api";
@@ -83,6 +84,9 @@ async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["pa
       {isComplainant && complaint.status === "DISCARDED" ? <ReReviewButton complaint={complaint} /> : null}
 
       <p className="whitespace-pre-line break-words">{complaint.description}</p>
+      {user.role === "AUTHORITY" && complaint.intake_suggestion && (
+        <IntakePreview suggestion={complaint.intake_suggestion} categoryName={complaint.intake_suggestion.category_name} />
+      )}
 
       {complaint.attachments.length > 0 ? (
         <section className="flex flex-col gap-2">
@@ -168,6 +172,7 @@ async function Complaint({ params }: { params: PageProps<"/complaints/[id]">["pa
       {user.role === "AUTHORITY" || user.role === "MANAGEMENT" ? (
         <div className="flex flex-wrap gap-3">
           {user.role === "MANAGEMENT" ? <UpdateStatusButton complaint={complaint} className={`${secondaryButton} py-2 text-sm`} /> : null}
+          {user.role === "MANAGEMENT" && complaint.status === "APPROVED" && <ReturnRoutingButton complaint={complaint} />}
           <PriorityButton
             complaint={complaint}
             current={complaint.priority}

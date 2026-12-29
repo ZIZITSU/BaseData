@@ -27,6 +27,25 @@ async function signIn(browser: Browser, username: string): Promise<Page> {
   return page;
 }
 
+test("reports show an inline error for reversed dates and accept a corrected range", async ({ browser }) => {
+  const admin = await signIn(browser, "admin");
+  await admin.goto("/reports");
+  const from = admin.getByLabel("Filed from");
+  const to = admin.getByLabel("to", { exact: true });
+  await from.fill("1900-01-02");
+  await to.fill("1900-01-01");
+  await admin.getByRole("button", { name: "Apply" }).click();
+  await expect(admin.locator("#reports-date-error")).toHaveText("The start date must not be after the end date.");
+  await expect(from).toHaveAttribute("aria-describedby", "reports-date-error");
+  await expect(to).toHaveValue("1900-01-01");
+
+  await to.fill("1900-01-03");
+  await admin.getByRole("button", { name: "Apply" }).click();
+  const status = admin.getByRole("region", { name: "Complaints by status" });
+  await expect(status.getByText("No complaints in this period.")).toBeVisible();
+  await expect(admin.getByRole("region", { name: "Open backlog by age, today" })).toBeVisible();
+});
+
 test("a complaint goes from filing to closed", async ({ browser }) => {
   const title = `Socket sparking in lab ${Date.now() % 100000}`;
 
@@ -37,6 +56,7 @@ test("a complaint goes from filing to closed", async ({ browser }) => {
   await student.getByLabel("Title").fill(title);
   await student.getByLabel("Description").fill("The wall socket next to the door sparks when anything is plugged in.");
   await student.getByLabel("Location").fill("CSE lab 3");
+  await student.locator("summary").filter({ hasText: "Visibility" }).click();
   // The radio is visually hidden inside its label (a segmented control).
   await student.locator("label").filter({ has: student.getByRole("radio", { name: "Public" }) }).click();
   await expect(student.getByRole("radio", { name: "Public" })).toBeChecked();

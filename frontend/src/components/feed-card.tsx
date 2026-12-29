@@ -5,7 +5,7 @@ import { formatAgo, formatDateTime } from "@/lib/format";
 import type { FeedCard as Card } from "@/lib/types";
 import { actionButton } from "@/lib/ui";
 
-import { ReportButton, UpvoteButton } from "./feed-actions";
+import { FeedVoteButtons, ReportButton } from "./feed-actions";
 
 // The display status is shown with the same pill as everywhere else (UI-02).
 const PILL_STATUS = { PENDING: "APPROVED", IN_PROGRESS: "IN_PROGRESS", RESOLVED: "RESOLVED" } as const;
@@ -25,7 +25,7 @@ export function FeedCard({ complaint, full = false }: { complaint: Card; full?: 
       }`}
     >
       <div className="flex w-11 shrink-0 flex-col items-center pt-2.5 sm:w-12">
-        <UpvoteButton complaint={complaint} />
+        <FeedVoteButtons complaint={complaint} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2 py-3 pr-4">
         <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted">
