@@ -84,7 +84,7 @@ export function ReviewPanel({
           {tab === "waiting" ? "Nothing is waiting for review." : "You have no claimed complaints."}
         </p>
       ) : (
-        <div role="region" aria-label="Review queue table" tabIndex={0} className="relative w-full min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:outline-brand">
+        <div role="region" aria-label="Review queue table" className="relative w-full min-w-0 overflow-x-auto">
           <table className="w-full min-w-[54rem] text-left [&_th]:pr-3 [&_td]:pr-3">
             <thead className="border-b border-line text-sm text-muted">
               <tr>
@@ -94,7 +94,7 @@ export function ReviewPanel({
                 <th scope="col" className="py-2 font-medium">Visibility</th>
                 <th scope="col" className="py-2 font-medium">Filed</th>
                 <th scope="col" className="py-2 font-medium">Review</th>
-                <th scope="col" className="py-2 font-medium"><span className="sr-only">Actions</span></th>
+                <th scope="col" className="sticky right-0 bg-canvas py-2 pl-2 font-medium"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -104,7 +104,7 @@ export function ReviewPanel({
                   <tr key={complaint.complaint_id} className="border-b border-line align-top">
                     <td className="py-2.5 font-mono text-sm whitespace-nowrap text-muted">{complaint.public_ref}</td>
                     <td className="max-w-80 py-2.5 break-words">
-                      <Link href={`/complaints/${complaint.complaint_id}`} className={textLink}>
+                      <Link href={`/complaints/${complaint.complaint_id}`} className={`${textLink} inline-block`}>
                         {complaint.title}
                       </Link>
                       {complaint.is_trending ? <> <Badge>Trending · {complaint.upvote_count}</Badge></> : null}
@@ -126,7 +126,7 @@ export function ReviewPanel({
                       <br />
                       <SlaBadge usedPct={complaint.sla_used_pct} dueAt={complaint.review_due_at} />
                     </td>
-                    <td className="py-2.5 text-right whitespace-nowrap">
+                    <td className="sticky right-0 bg-canvas py-2.5 pl-2 text-right whitespace-nowrap">
                       {complaint.status === "SUBMITTED" ? (
                         <button type="button" className={`${primaryButton} py-1.5 text-sm`} onClick={() => claim(complaint)}>
                           Claim <span className="sr-only">{complaint.public_ref}</span>

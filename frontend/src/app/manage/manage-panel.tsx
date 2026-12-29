@@ -93,7 +93,7 @@ export function ManagePanel({ dashboard }: { dashboard: ManageDashboard }) {
       {rows.length === 0 ? (
         <p className="rounded-md bg-subtle px-4 py-3">No complaints here.</p>
       ) : (
-        <div role="region" aria-label="Management complaints table" tabIndex={0} className="relative w-full min-w-0 overflow-x-auto focus-visible:outline-2 focus-visible:outline-brand">
+        <div role="region" aria-label="Management complaints table" className="relative w-full min-w-0 overflow-x-auto">
           <table className="w-full min-w-[60rem] text-left [&_th]:pr-3 [&_td]:pr-3">
             <thead className="border-b border-line text-sm text-muted">
               <tr>
@@ -104,7 +104,7 @@ export function ManagePanel({ dashboard }: { dashboard: ManageDashboard }) {
                 <th scope="col" className="py-2 font-medium">Status</th>
                 <th scope="col" className="py-2 font-medium">Worker</th>
                 <th scope="col" className="py-2 font-medium">Filed</th>
-                <th scope="col" className="py-2 font-medium"><span className="sr-only">Actions</span></th>
+                <th scope="col" className="sticky right-0 bg-canvas py-2 pl-2 font-medium"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -112,7 +112,7 @@ export function ManagePanel({ dashboard }: { dashboard: ManageDashboard }) {
                 <tr key={complaint.complaint_id} className="border-b border-line align-top">
                   <td className="py-2.5 font-mono text-sm whitespace-nowrap text-muted">{complaint.public_ref}</td>
                   <td className="max-w-72 py-2.5 break-words">
-                    <Link href={`/complaints/${complaint.complaint_id}`} className={textLink}>
+                    <Link href={`/complaints/${complaint.complaint_id}`} className={`${textLink} inline-block`}>
                       {complaint.title}
                     </Link>
                     {complaint.is_trending ? <> <Badge>Trending · {complaint.upvote_count}</Badge></> : null}
@@ -131,7 +131,7 @@ export function ManagePanel({ dashboard }: { dashboard: ManageDashboard }) {
                       (complaint.is_no_capacity && complaint.status === "APPROVED" ? <Badge>No capacity</Badge> : "—")}
                   </td>
                   <td className="py-2.5 text-sm whitespace-nowrap">{formatDateTime(complaint.created_at)}</td>
-                  <td className="py-2.5 text-right whitespace-nowrap">
+                  <td className="sticky right-0 bg-canvas py-2.5 pl-2 text-right whitespace-nowrap">
                     <span className="inline-flex gap-2">
                       {ASSIGNABLE.includes(complaint.status) ? (
                         <button type="button" className={`${primaryButton} py-1.5 text-sm`} onClick={() => setAssigning(complaint)}>
