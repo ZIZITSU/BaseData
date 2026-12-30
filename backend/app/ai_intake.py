@@ -1,12 +1,14 @@
 """Complaint drafting with a configured model and a local text fallback."""
 
 import base64
+import io
 import json
 import re
 from typing import Literal
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
+from PIL import Image
 from pydantic import BaseModel, Field, ValidationError
 
 from app.config import get_settings
@@ -100,7 +102,12 @@ def model_suggestion(
         del schema["properties"][key]
     message = {"role": "user", "content": prompt}
     if photo:
-        message["images"] = [base64.b64encode(photo[0]).decode()]
+        # Downsize the inference copy. The uploaded attachment stays unchanged.
+        with Image.open(io.BytesIO(photo[0])) as image:
+            image.thumbnail((768, 768))
+            output = io.BytesIO()
+            image.convert("RGB").save(output, format="JPEG", quality=90)
+        message["images"] = [base64.b64encode(output.getvalue()).decode()]
     request = Request(
         f"{settings.ollama_base_url.rstrip('/')}/api/chat",
         data=json.dumps(
