@@ -13,14 +13,6 @@ Development Lab (the product and the process).
 
 ## Quick start
 
-Complaint drafting runs locally through Ollama. Install Ollama on the host,
-then run `ollama pull qwen3.5:9b` and keep Ollama running while using the app.
-Docker Desktop reaches it at `http://host.docker.internal:11434`.
-`OLLAMA_BASE_URL`, `OLLAMA_MODEL` and `OLLAMA_TIMEOUT_SECONDS` can be configured
-in `.env`. CPU drafting can take tens of seconds, and photos can take several
-minutes. Suggestions use keyword routing if the model is unavailable. Model
-responses have `source: "ollama"`, and keyword results have `source: "local"`.
-
 Requirements: Docker (Desktop, running), Node.js 20 or newer, and Ollama for
 local drafting. The database, Python API and web app all run in Docker.
 
@@ -30,6 +22,38 @@ cd BaseData
 cp .env.example .env      # optional: defaults work as-is
 npm run dev               # build and start everything; Ctrl+C stops it
 ```
+
+## Local AI models and system requirements
+
+| Feature | Default model and runtime | Processing |
+|---|---|---|
+| Complaint drafting, categorization and photo analysis | [Qwen3.5 9B](https://ollama.com/library/qwen3.5:9b), run with Ollama | Text and photos on the host |
+| English voice transcription | Whisper `small`, using [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | CPU, int8, in the API container |
+| Bangla voice transcription | [SayedShaun/bengali-whisper-medium-ct2](https://huggingface.co/SayedShaun/bengali-whisper-medium-ct2), using faster-whisper | CPU, int8, in the API container |
+
+Install Ollama on the host, run `ollama pull qwen3.5:9b`, and keep Ollama
+running while using complaint drafting. Docker Desktop reaches the host at
+`http://host.docker.internal:11434`. Configure `OLLAMA_BASE_URL`, `OLLAMA_MODEL`,
+`OLLAMA_TIMEOUT_SECONDS`, `ENGLISH_WHISPER_MODEL`, and `BANGLA_WHISPER_MODEL`
+in `.env` if needed. An unavailable drafting model falls back to keyword routing.
+Responses identify model output as `ollama` and keyword results as `local`.
+
+The installed Qwen3.5 9B Q4 package used in our tests occupies about **6.6 GB**
+on disk. Allow additional space for Ollama, Docker images, and both Whisper
+models. The speech models download on first use inside the API container and
+may need downloading again if its cache is removed. Download model weights
+before an offline demonstration.
+
+For planning, allow at least **16 GB system RAM**, with **24 GB or more**
+recommended when running the full Docker stack and local models together.
+These are estimates, not verified minimums. CPU inference works without a
+dedicated GPU. Memory use and speed vary with the model, photo size, context,
+and other applications. A compatible GPU can improve performance.
+
+On our Ryzen 5 7535U laptop with approximately 23 GiB RAM, Qwen ran on CPU.
+The small demo benchmark measured a median of 20.9 seconds for text and
+136.5 seconds for text with a photo. A live photo request took 191 seconds.
+Results depend on the machine and workload. See the [benchmark report](tools/local-model-benchmark/COMPARISON.md).
 
 | Service | URL |
 |---|---|
