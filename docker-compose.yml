@@ -56,8 +56,9 @@ services:
       # The API logs in as clearissue_app: no DELETE, row-level security on.
       DATABASE_URL: postgresql://clearissue_app:${APP_DB_PASSWORD:-clearissue_app}@db:5432/${POSTGRES_DB:-clearissue}
       APP_ENV: development
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:9b}
+      OLLAMA_TIMEOUT_SECONDS: ${OLLAMA_TIMEOUT_SECONDS:-300}
       ENGLISH_WHISPER_MODEL: ${ENGLISH_WHISPER_MODEL:-small}
       BANGLA_WHISPER_MODEL: ${BANGLA_WHISPER_MODEL:-SayedShaun/bengali-whisper-medium-ct2}
       WEB_BASE_URL: http://localhost:${WEB_PORT:-3000}

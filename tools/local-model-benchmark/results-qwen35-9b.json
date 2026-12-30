@@ -1,0 +1,272 @@
+[
+  {
+    "id": "DEMO-01",
+    "photo": false,
+    "expected": "Electrical",
+    "output": {
+      "category": "Electrical",
+      "title": "Study room lights flicker after sunset",
+      "description": "Two ceiling lights in the quiet study room flicker repeatedly after they have been on for a few minutes. The desks below them are hard to use."
+    },
+    "correct": true,
+    "load_seconds": 12.6044612,
+    "tokens": 63,
+    "tokens_per_second": 4.372120776297109,
+    "seconds": 32.83
+  },
+  {
+    "id": "DEMO-02",
+    "photo": false,
+    "expected": "Plumbing",
+    "output": {
+      "category": "Plumbing",
+      "title": "Water collects beneath the washroom sink",
+      "description": "Water drips from the drain joint whenever the basin is used. A small puddle forms below the sink and spreads toward the doorway."
+    },
+    "correct": true,
+    "load_seconds": 0.0103445,
+    "tokens": 61,
+    "tokens_per_second": 3.5928770799592438,
+    "seconds": 22.75
+  },
+  {
+    "id": "DEMO-03",
+    "photo": false,
+    "expected": "Furniture",
+    "output": {
+      "category": "Furniture",
+      "title": "Cracked chair seat in Room 204",
+      "description": "The wooden seat of the chair at the end of the second row has split. It shifts when weight is put on it, so students have been leaving the chair empty."
+    },
+    "correct": true,
+    "load_seconds": 0.0125521,
+    "tokens": 70,
+    "tokens_per_second": 3.9564082934230647,
+    "seconds": 24.86
+  },
+  {
+    "id": "DEMO-04",
+    "photo": false,
+    "expected": "HVAC/Civil",
+    "output": {
+      "category": "HVAC/Civil",
+      "title": "Stairwell window will not latch",
+      "description": "The window beside the third-floor landing stays slightly open after its latch is turned. Rain comes in during windy weather and wets the landing."
+    },
+    "correct": true,
+    "load_seconds": 0.0141557,
+    "tokens": 63,
+    "tokens_per_second": 4.189254004910205,
+    "seconds": 21.1
+  },
+  {
+    "id": "DEMO-05",
+    "photo": false,
+    "expected": "IT Support",
+    "output": {
+      "category": "IT Support",
+      "title": "Wi-Fi drops in the back of CSE Lab 2",
+      "description": "Several laptops lose their Wi-Fi connection near the back benches during afternoon labs. The connection comes back when we move toward the door."
+    },
+    "correct": true,
+    "load_seconds": 0.0328649,
+    "tokens": 64,
+    "tokens_per_second": 4.34540983834736,
+    "seconds": 20.9
+  },
+  {
+    "id": "DEMO-06",
+    "photo": false,
+    "expected": "Transport",
+    "output": {
+      "category": "Transport",
+      "title": "Evening shuttle timetable needs updating",
+      "description": "The notice at the main gate lists a 5:30 p.m. shuttle, but the last shuttle left at 5:15 p.m. on two weekdays this week. Please confirm the current schedule."
+    },
+    "correct": true,
+    "load_seconds": 0.0107255,
+    "tokens": 75,
+    "tokens_per_second": 4.508098799764263,
+    "seconds": 22.62
+  },
+  {
+    "id": "DEMO-07",
+    "photo": false,
+    "expected": "Sanitation",
+    "output": {
+      "category": "Sanitation",
+      "title": "Overflowing bins outside the cafeteria",
+      "description": "The two bins beside the cafeteria exit are full by the end of lunch. Food wrappers end up on the walkway when students cannot use the bins."
+    },
+    "correct": true,
+    "load_seconds": 0.0098799,
+    "tokens": 62,
+    "tokens_per_second": 4.42725526882651,
+    "seconds": 19.74
+  },
+  {
+    "id": "DEMO-08",
+    "photo": false,
+    "expected": "Electrical",
+    "output": {
+      "category": "Electrical",
+      "title": "Ceiling fan stopped in the reading room",
+      "description": "The fan above the center table does not turn at any regulator setting. The other fans in the room work and the wall switch is on."
+    },
+    "correct": true,
+    "load_seconds": 0.0121509,
+    "tokens": 62,
+    "tokens_per_second": 4.545122991394689,
+    "seconds": 19.41
+  },
+  {
+    "id": "DEMO-09",
+    "photo": false,
+    "expected": "Residential",
+    "output": {
+      "category": "Residential",
+      "title": "Hall dining notice is posted after lunch starts",
+      "description": "The updated lunch menu for this week was only posted after service began on several days. Please post changes earlier so residents can plan around them."
+    },
+    "correct": true,
+    "load_seconds": 0.0117932,
+    "tokens": 62,
+    "tokens_per_second": 4.5362091924084345,
+    "seconds": 19.38
+  },
+  {
+    "id": "DEMO-10",
+    "photo": false,
+    "expected": "Academic",
+    "output": {
+      "category": "Academic",
+      "title": "Lab timetable shows two different rooms",
+      "description": "The course portal lists Room 205 for the Thursday programming lab, while the department notice lists Lab 2. Please confirm which room our section should use."
+    },
+    "correct": true,
+    "load_seconds": 0.012588,
+    "tokens": 65,
+    "tokens_per_second": 4.328283957268783,
+    "seconds": 20.76
+  },
+  {
+    "id": "DEMO-11",
+    "photo": false,
+    "expected": "Administrative",
+    "output": {
+      "category": "Administrative",
+      "title": "Certificate collection instructions are unclear",
+      "description": "The portal says to collect enrollment certificates from the office, but the notice board points to a different counter. Please publish the counter and collection hours."
+    },
+    "correct": true,
+    "load_seconds": 0.0098087,
+    "tokens": 60,
+    "tokens_per_second": 4.531167978779634,
+    "seconds": 18.68
+  },
+  {
+    "id": "DEMO-12",
+    "photo": false,
+    "expected": "IT Support",
+    "output": {
+      "category": "IT Support",
+      "title": "Projector loses signal during tutorials",
+      "description": "The projector briefly shows the laptop screen and then reports no signal. We tried two laptops and the same thing happened with the classroom cable. Location: Academic Building B, Room 107."
+    },
+    "correct": true,
+    "load_seconds": 0.0086573,
+    "tokens": 71,
+    "tokens_per_second": 4.51619785246523,
+    "seconds": 21.44
+  },
+  {
+    "id": "DEMO-13",
+    "photo": false,
+    "expected": "Electrical",
+    "output": {
+      "category": "Electrical",
+      "title": "Socket loose beside the seminar room door",
+      "description": "The faceplate of the socket beside the door moves when a plug is inserted. We have stopped using it and would like maintenance to check it."
+    },
+    "correct": true,
+    "load_seconds": 0.0110155,
+    "tokens": 62,
+    "tokens_per_second": 4.535990487296337,
+    "seconds": 19.26
+  },
+  {
+    "id": "DEMO-14",
+    "photo": false,
+    "expected": "Plumbing",
+    "output": {
+      "category": "Plumbing",
+      "title": "Low water pressure at the hall refill station",
+      "description": "The refill station on the first floor takes more than a minute to fill a small bottle during the evening. The same station runs normally in the morning. Location: Residence Hall B, first-floor refill station."
+    },
+    "correct": true,
+    "load_seconds": 0.0091996,
+    "tokens": 75,
+    "tokens_per_second": 4.4593978956636455,
+    "seconds": 22.7
+  },
+  {
+    "id": "DEMO-15",
+    "photo": false,
+    "expected": "Residential",
+    "output": {
+      "category": "Furniture",
+      "title": "Hall room door sticks at the bottom",
+      "description": "My room door rubs against the floor and takes several tries to close. I can open it normally, but the latch only catches if I lift the handle."
+    },
+    "correct": false,
+    "load_seconds": 0.0115596,
+    "tokens": 65,
+    "tokens_per_second": 4.527209258964797,
+    "seconds": 20.19
+  },
+  {
+    "id": "DEMO-02",
+    "photo": true,
+    "expected": "Plumbing",
+    "output": {
+      "category": "Plumbing",
+      "title": "Water collects beneath the washroom sink",
+      "description": "Water drips from the drain joint whenever the basin is used. A small puddle forms below the sink and spreads toward the doorway."
+    },
+    "correct": true,
+    "load_seconds": 0.0916963,
+    "tokens": 61,
+    "tokens_per_second": 4.343352403023799,
+    "seconds": 136.52
+  },
+  {
+    "id": "DEMO-03",
+    "photo": true,
+    "expected": "Furniture",
+    "output": {
+      "category": "Furniture",
+      "title": "Cracked chair seat in Room 204",
+      "description": "The wooden seat of the chair at the end of the second row has split. It shifts when weight is put on it, so students have been leaving the chair empty."
+    },
+    "correct": true,
+    "load_seconds": 0.0708467,
+    "tokens": 70,
+    "tokens_per_second": 4.129835174148364,
+    "seconds": 137.36
+  },
+  {
+    "id": "DEMO-04",
+    "photo": true,
+    "expected": "HVAC/Civil",
+    "output": {
+      "category": "HVAC/Civil",
+      "title": "Stairwell window will not latch",
+      "description": "The window beside the third-floor landing stays slightly open after its latch is turned. Rain comes in during windy weather and wets the landing."
+    },
+    "correct": true,
+    "load_seconds": 0.1054344,
+    "tokens": 64,
+    "tokens_per_second": 4.341203097963929,
+    "seconds": 134.33
+  }
+]

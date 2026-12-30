@@ -13,8 +13,16 @@ Development Lab (the product and the process).
 
 ## Quick start
 
-Requirements: Docker (Desktop, running) and Node.js 20 or newer. Nothing
-else to install: the database, Python API and web app all run in Docker.
+Complaint drafting runs locally through Ollama. Install Ollama on the host,
+then run `ollama pull qwen3.5:9b` and keep Ollama running while using the app.
+Docker Desktop reaches it at `http://host.docker.internal:11434`.
+`OLLAMA_BASE_URL`, `OLLAMA_MODEL` and `OLLAMA_TIMEOUT_SECONDS` can be configured
+in `.env`. CPU drafting can take tens of seconds, and photos can take several
+minutes. Suggestions use keyword routing if the model is unavailable. Model
+responses have `source: "ollama"`, and keyword results have `source: "local"`.
+
+Requirements: Docker (Desktop, running), Node.js 20 or newer, and Ollama for
+local drafting. The database, Python API and web app all run in Docker.
 
 ```bash
 git clone https://github.com/ZIZITSU/BaseData.git

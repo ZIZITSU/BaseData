@@ -72,7 +72,7 @@ export type IntakeSuggestion = {
   sensitive: boolean;
   emergency: boolean;
   clarification: string | null;
-  source: "local" | "gemini";
+  source: "local" | "gemini" | "ollama";
 };
 
 export type Overview = {

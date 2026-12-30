@@ -9,8 +9,9 @@ class Settings(BaseSettings):
     # The API logs in as clearissue_app: no DELETE, row-level security applies.
     database_url: str = "postgresql://clearissue_app:clearissue_app@localhost:5433/clearissue"
     app_env: str = "development"
-    gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen3.5:9b"
+    ollama_timeout_seconds: int = 300
     english_whisper_model: str = "small"
     bangla_whisper_model: str = "SayedShaun/bengali-whisper-medium-ct2"
     # Where the web app runs; emailed links point here.
