@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { FormAlert } from "@/components/form-alert";
 import { apiRead, apiSend } from "@/lib/client-api";
@@ -40,6 +40,9 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
   const [suggestion, setSuggestion] = useState<(IntakeSuggestion & { suggestion_id: number }) | null>(null);
   const [appliedSuggestionId, setAppliedSuggestionId] = useState<number>();
   const [suggesting, setSuggesting] = useState(false);
+  const [photoStartedAt, setPhotoStartedAt] = useState<number | null>(null);
+  const [photoElapsed, setPhotoElapsed] = useState(0);
+  const [photoFinished, setPhotoFinished] = useState(false);
   const [suggestionMessage, setSuggestionMessage] = useState("");
   const [draft, setDraft] = useState<{
     id: number; title: string; description: string; category_id: number; location: string;
@@ -54,6 +57,13 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
   const [voiceLanguage, setVoiceLanguage] = useState<"en" | "bn">("en");
   const [transcribing, setTranscribing] = useState(false);
   const [transcriptionMessage, setTranscriptionMessage] = useState("");
+
+  useEffect(() => {
+    if (photoStartedAt === null) return;
+    const update = () => setPhotoElapsed(Math.floor((Date.now() - photoStartedAt) / 1000));
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [photoStartedAt]);
 
   const photo = files.find((file) => /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name));
   const preview = suggestion && appliedSuggestionId !== suggestion.suggestion_id ? suggestion : null;
@@ -93,6 +103,11 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
       return;
     }
     setSuggesting(true);
+    if (image) {
+      setPhotoElapsed(0);
+      setPhotoFinished(false);
+      setPhotoStartedAt(Date.now());
+    }
     setSuggestionMessage("");
     try {
       const signal = AbortSignal.timeout(330000);
@@ -113,8 +128,7 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
       if (cancel?.aborted) return;
       setSuggestion(result);
       if (image && result.source === "ollama") {
-        applySuggestion(result);
-        setSuggestionMessage("Photo analyzed. Review and edit the filled details before submitting.");
+        setSuggestionMessage("Photo analyzed. Press Tab in the title or description to use the suggestion.");
       }
       if (image && result.source === "local") {
         setSuggestionMessage("Photo analysis is unavailable. This draft uses the title and description.");
@@ -123,6 +137,10 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
       if (!cancel?.aborted) setSuggestionMessage("Suggestions are unavailable. You can still file manually.");
     } finally {
       setSuggesting(false);
+      if (image) {
+        setPhotoStartedAt(null);
+        setPhotoFinished(true);
+      }
     }
   }
 
@@ -162,7 +180,7 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
     setDraft({
       id: selected.suggestion_id,
       title: String(form.get("title") ?? "").trim() || selected.title,
-      description: selected.description,
+      description: String(form.get("description") ?? "").trim() || selected.description,
       category_id: categoryId,
       location: String(form.get("location") ?? ""),
     });
@@ -332,10 +350,17 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
           {suggesting ? "Getting suggestions…" : "Suggest details"}
         </button>
         {photo && (
-          <button type="button" className={secondaryButton} disabled={suggesting || transcribing || pending}
-            onClick={() => requestSuggestion(undefined, photo)}>
-            Analyze photo
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className={secondaryButton} disabled={suggesting || transcribing || pending}
+              onClick={() => requestSuggestion(undefined, photo)}>
+              Analyze photo
+            </button>
+            {(photoStartedAt !== null || photoFinished) && (
+              <span className="text-sm tabular-nums text-muted" role="timer" aria-label="Photo analysis elapsed time">
+                {photoStartedAt !== null ? "Analyzing" : "Elapsed"} · {Math.floor(photoElapsed / 60)}:{String(photoElapsed % 60).padStart(2, "0")}
+              </span>
+            )}
+          </div>
         )}
         {photo && <p className="text-xs text-muted">Only send photos without faces or personal information.</p>}
         {suggestionMessage && <p role="status" className="text-sm text-muted">{suggestionMessage}</p>}

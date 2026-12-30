@@ -9,6 +9,39 @@ from app.ai_intake import Suggestion, redact, suggest
 API = "/api/v1"
 
 
+def test_photo_draft_category_fallback_only_when_unambiguous(monkeypatch):
+    options = [
+        {
+            "category_id": 12,
+            "name": "HVAC/Civil",
+            "department_id": 1,
+            "department_name": "Facilities",
+            "is_sensitive": False,
+        },
+        {
+            "category_id": 11,
+            "name": "Plumbing",
+            "department_id": 1,
+            "department_name": "Facilities",
+            "is_sensitive": False,
+        },
+    ]
+    draft = Suggestion(
+        title="Broken window latch",
+        description="The window latch is broken.",
+        priority="MEDIUM",
+        confidence=0.95,
+        source="ollama",
+    )
+    monkeypatch.setattr("app.ai_intake.model_suggestion", lambda *args: draft.model_copy())
+    result = suggest("", "", options, (), (b"image", "image/png"))
+    assert result.category_id == 12
+    assert result.department_name == "Facilities"
+    assert result.confidence == 0.7
+    draft.description = "The window latch is broken and the tap is leaking."
+    assert suggest("", "", options, (), (b"image", "image/png")).category_id is None
+
+
 def test_inference_releases_session_lock(client, sign_in, world, owner, monkeypatch):
     student = sign_in("student_a")
 
