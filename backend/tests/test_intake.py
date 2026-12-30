@@ -9,6 +9,30 @@ from app.ai_intake import Suggestion, redact, suggest
 API = "/api/v1"
 
 
+def test_inference_releases_session_lock(client, sign_in, world, owner, monkeypatch):
+    student = sign_in("student_a")
+
+    def model(*args):
+        # A second request with the same session must work during inference.
+        assert student.get(f"{API}/auth/me").status_code == 200
+        return Suggestion(
+            title="Broken fan",
+            description="The classroom fan has stopped working.",
+            category_id=world["electrical_TUA"],
+            priority="MEDIUM",
+            confidence=0.8,
+            source="ollama",
+        )
+
+    monkeypatch.setattr("app.ai_intake.model_suggestion", model)
+    response = student.post(
+        f"{API}/intake/suggestions",
+        json={"description": "The classroom fan has stopped working."},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["source"] == "ollama"
+
+
 @pytest.mark.parametrize(
     ("description", "category", "emergency"),
     [

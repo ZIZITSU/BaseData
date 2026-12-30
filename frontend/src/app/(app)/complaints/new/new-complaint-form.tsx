@@ -95,7 +95,7 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
     setSuggesting(true);
     setSuggestionMessage("");
     try {
-      const signal = AbortSignal.timeout(30000);
+      const signal = AbortSignal.timeout(330000);
       const media = new FormData();
       if (image) {
         media.set("photo", image);
@@ -112,6 +112,10 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
       const result = await response.json();
       if (cancel?.aborted) return;
       setSuggestion(result);
+      if (image && result.source === "ollama") {
+        applySuggestion(result);
+        setSuggestionMessage("Photo analyzed. Review and edit the filled details before submitting.");
+      }
       if (image && result.source === "local") {
         setSuggestionMessage("Photo analysis is unavailable. This draft uses the title and description.");
       }
@@ -151,18 +155,18 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
     }
   }
 
-  function applySuggestion() {
-    if (!suggestion || !formRef.current) return;
+  function applySuggestion(selected = suggestion) {
+    if (!selected || !formRef.current) return;
     const form = new FormData(formRef.current);
-    const categoryId = suggestion.category_id ?? Number(form.get("category_id"));
+    const categoryId = selected.category_id ?? Number(form.get("category_id"));
     setDraft({
-      id: suggestion.suggestion_id,
-      title: String(form.get("title") ?? "").trim() || suggestion.title,
-      description: suggestion.description,
+      id: selected.suggestion_id,
+      title: String(form.get("title") ?? "").trim() || selected.title,
+      description: selected.description,
       category_id: categoryId,
       location: String(form.get("location") ?? ""),
     });
-    setAppliedSuggestionId(suggestion.suggestion_id);
+    setAppliedSuggestionId(selected.suggestion_id);
     setSensitive(categories.some((category) => category.category_id === categoryId && category.is_sensitive));
     setErrors({});
   }
@@ -351,7 +355,7 @@ export function NewComplaintForm({ categories }: { categories: Category[] }) {
             <button
               type="button"
               className={`${secondaryButton} self-start`}
-              onClick={applySuggestion}
+              onClick={() => applySuggestion()}
               disabled={appliedSuggestionId === suggestion.suggestion_id}
             >
               {appliedSuggestionId === suggestion.suggestion_id ? "Applied" : "Use suggestion"}

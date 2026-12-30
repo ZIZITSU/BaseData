@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   // output never collides with (or takes ownership of) .next on the host.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   cacheComponents: true,
+  experimental: { proxyTimeout: 330000 },
   partialPrefetching: true,
   turbopack: {
     rules: {
